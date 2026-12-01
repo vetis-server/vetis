@@ -80,8 +80,7 @@ pub(crate) fn expand_http(args: HttpArgs) -> TokenStream {
         Some(e) => e,
         None => {
             return syn::Error::new(Span::call_site(), "Missing required field: 'from_crate'")
-                .to_compile_error()
-                .into();
+                .to_compile_error();
         }
     };
 
@@ -89,8 +88,7 @@ pub(crate) fn expand_http(args: HttpArgs) -> TokenStream {
         Some(e) => e,
         None => {
             return syn::Error::new(Span::call_site(), "Missing required field: 'handler'")
-                .to_compile_error()
-                .into();
+                .to_compile_error();
         }
     };
 
@@ -98,8 +96,7 @@ pub(crate) fn expand_http(args: HttpArgs) -> TokenStream {
         Some(e) => e,
         None => {
             return syn::Error::new(Span::call_site(), "Missing required field: 'protos'")
-                .to_compile_error()
-                .into();
+                .to_compile_error();
         }
     };
 
@@ -204,7 +201,7 @@ pub(crate) fn expand_http(args: HttpArgs) -> TokenStream {
         }
     };
 
-    TokenStream::from(expanded)
+    expanded
 }
 
 #[proc_macro]
@@ -249,8 +246,7 @@ pub(crate) fn expand_tls(args: TlsArgs) -> TokenStream {
         Some(e) => e,
         None => {
             return syn::Error::new(Span::call_site(), "Missing required field: 'cert'")
-                .to_compile_error()
-                .into();
+                .to_compile_error();
         }
     };
 
@@ -258,8 +254,7 @@ pub(crate) fn expand_tls(args: TlsArgs) -> TokenStream {
         Some(e) => e,
         None => {
             return syn::Error::new(Span::call_site(), "Missing required field: 'key'")
-                .to_compile_error()
-                .into();
+                .to_compile_error();
         }
     };
 
@@ -267,8 +262,7 @@ pub(crate) fn expand_tls(args: TlsArgs) -> TokenStream {
         Some(e) => e,
         None => {
             return syn::Error::new(Span::call_site(), "Missing required field: 'ca_cert'")
-                .to_compile_error()
-                .into();
+                .to_compile_error();
         }
     };
 
@@ -286,7 +280,7 @@ pub(crate) fn expand_tls(args: TlsArgs) -> TokenStream {
             .build()?
     };
 
-    TokenStream::from(expanded)
+    expanded
 }
 
 #[proc_macro]
@@ -330,7 +324,7 @@ fn expand_status_pages(args: StatusPagesArgs) -> TokenStream {
       }
     };
 
-    TokenStream::from(expanded)
+    expanded
 }
 
 #[cfg(test)]

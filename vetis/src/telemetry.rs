@@ -1,6 +1,8 @@
+use std::fmt::Debug;
+
 #[typetag::serde(tag = "dest")]
 /// A trait which describe log configuration
-pub trait TelemetryConfig {
+pub trait TelemetryConfig: Debug {
     /// Allow clone any type which implements
     /// LogConfig
     ///

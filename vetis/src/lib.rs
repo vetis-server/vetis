@@ -1,11 +1,13 @@
 #![doc = include_str!("../README.md")]
 #![deny(missing_docs)]
+#[cfg(feature = "multi-threaded")]
+use crate::cache::Cache;
 use crate::hook::Hook;
-use crate::log::LogMessage;
 use crate::matcher::Matcher;
 pub use base::VetisServer;
+pub use cel::Context;
 use compact_str::CompactString;
-use crossfire::{MAsyncTx, Rx, mpsc};
+pub use compact_str::ToCompactString;
 use papaya::HashMap;
 pub use request::Request;
 pub use response::Response;
@@ -72,6 +74,11 @@ pub type VetisFutureResult<'a, T> = Pin<Box<dyn Future<Output = VetisResult<T>> 
 /// This is used to store virtual hosts in a map with hostname and port as the key.
 pub type VetisHosts<T> = Arc<HashMap<String, Arc<T>>>;
 
+/// A type alias for a hashmap of Hooks
+///
+/// This is used to store virtual hosts in a map with hostname and port as the key.
+pub type VetisHooks = Vec<Box<dyn VetisHook>>;
+
 #[cfg(feature = "single-threaded")]
 /// Trait bounds alias for async typed matchers
 pub trait VetisHook: Hook + Send {}
@@ -80,11 +87,6 @@ pub trait VetisHook: Hook + Send {}
 impl<T> VetisHook for T where T: Hook + Send {}
 
 #[cfg(feature = "single-threaded")]
-/// A type alias for a hashmap of Hooks
-///
-/// This is used to store virtual hosts in a map with hostname and port as the key.
-pub type VetisHooks = Vec<Box<dyn Hook>>;
-#[cfg(feature = "single-threaded")]
 /// Trait bounds alias for async typed matchers
 pub trait VetisMatcher: Hook + Send {}
 
@@ -92,36 +94,26 @@ pub trait VetisMatcher: Hook + Send {}
 impl<T> VetisMatcher for T where T: Hook + Send {}
 
 #[cfg(feature = "single-threaded")]
-/// A type alias for a hashmap of Hooks
-///
-/// This is used to store virtual hosts in a map with hostname and port as the key.
-pub type VetisMatchers = Vec<Box<dyn Hook>>;
+/// Trait bounds alias for async typed matchers
+pub trait VetisCache: Cache + Send {}
+
+#[cfg(feature = "single-threaded")]
+impl<T> VetisCache for T where T: Hook + Send {}
 
 #[cfg(feature = "multi-threaded")]
 /// Trait bounds alias for async typed matchers
 pub trait VetisHook: Hook + Send + Sync {}
 #[cfg(feature = "multi-threaded")]
 impl<T> VetisHook for T where T: Hook + Send + Sync {}
-#[cfg(feature = "multi-threaded")]
-
-/// A type alias for a hashmap of Hooks
-///
-/// This is used to store virtual hosts in a map with hostname and port as the key.
-pub type VetisHooks = Vec<Box<dyn VetisHook>>;
 
 #[cfg(feature = "multi-threaded")]
 /// Trait bounds alias for async typed matchers
 pub trait VetisMatcher: Matcher + Send + Sync {}
 #[cfg(feature = "multi-threaded")]
 impl<T> VetisMatcher for T where T: Matcher + Send + Sync {}
+
 #[cfg(feature = "multi-threaded")]
-/// A type alias for a hashmap of Hooks
-///
-/// This is used to store virtual hosts in a map with hostname and port as the key.
-pub type VetisMatchers = Vec<Box<dyn VetisMatcher>>;
-
-/// Type of LogMessage sender halve of channel
-pub type LogSender = MAsyncTx<mpsc::Array<LogMessage>>;
-
-/// Type of LogMessage receiver halve of channel
-pub type LogReceiver = Rx<mpsc::Array<LogMessage>>;
+/// Trait bounds alias for async typed matchers
+pub trait VetisCache: Cache + Send + Sync {}
+#[cfg(feature = "multi-threaded")]
+impl<T> VetisCache for T where T: Cache + Send + Sync {}

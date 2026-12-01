@@ -162,6 +162,10 @@ impl Response {
     /// - Status: 200 OK
     /// - Version: HTTP/1.1
     /// - No headers
+    ///
+    /// # Returns
+    ///
+    /// * `ResponseBuilder` - A response builder
     pub fn builder() -> ResponseBuilder {
         ResponseBuilder { inner: http::Response::new(HttpBody::empty()) }
     }
@@ -170,11 +174,19 @@ impl Response {
     ///
     /// This is useful when you need to work with the standard library HTTP types
     /// or pass the response to other libraries that expect `http::Response`.
+    ///
+    /// # Returns
+    ///
+    /// * `http::Response<HttpBody>` - Response with HttpBody
     pub fn into_inner(self) -> http::Response<HttpBody> {
         self.inner
     }
 
     /// Returns a serializable version of inner request
+    ///
+    /// # Returns
+    ///
+    /// * `ResponseRef<'a>` - Response reference
     pub fn as_ref<'a>(&'a self) -> ResponseRef<'a> {
         ResponseRef { status: self.inner.status(), headers: self.inner.headers() }
     }

@@ -10,17 +10,11 @@ pub trait Listener {
     /// The type of host that this listener can handle
     type RuntimeHost;
 
-    /// The type of logger and its inner sender
-    type Logger;
-
-    /// Allow set logger
-    fn logger(&mut self, logger: Self::Logger);
-
     /// Ask OS to reserve a free port
     fn reserve_port(&mut self) -> impl Future<Output = VetisResult<()>>;
 
     /// Reassign port to listener
-    fn reassign_port(&mut self, port: u16);
+    fn port_mut(&mut self) -> &mut u16;
 
     /// Returns listener config
     fn config(&self) -> &ListenerConfig;
@@ -132,18 +126,23 @@ impl ListenerConfig {
         ListenerConfigBuilder { port: 80, interface: Ipv4Addr::UNSPECIFIED.into() }
     }
 
-    /// Returns mutable port number.
-    pub fn reassign_port(&mut self, port: u16) {
-        self.port = port;
-    }
-
     /// Returns port number.
     pub fn port(&self) -> u16 {
         self.port
     }
 
+    /// Returns mutable port number.
+    pub fn port_mut(&mut self) -> &mut u16 {
+        &mut self.port
+    }
+
     /// Returns network interface.
     pub fn interface(&self) -> &IpAddr {
         &self.interface
+    }
+
+    /// Returns mutable network interface.
+    pub fn interface_mut(&mut self) -> &mut IpAddr {
+        &mut self.interface
     }
 }

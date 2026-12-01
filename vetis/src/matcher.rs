@@ -1,6 +1,6 @@
 use crate::VetisResult;
 use cel::{Context, Env};
-use std::sync::Arc;
+use std::{fmt::Debug, sync::Arc};
 
 /// Trait for handling different types of matchers in the server.
 /// Matcher is entirely based on CEL for its evaluation, let's take
@@ -14,7 +14,7 @@ pub trait Matcher {
 
 #[typetag::serde(tag = "type")]
 /// A trait which matcher configuration
-pub trait MatcherConfig {
+pub trait MatcherConfig: Debug {
     /// Allow clone any type which implements
     /// MatcherConfig
     ///
