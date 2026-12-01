@@ -28,19 +28,17 @@ single-threaded = []
 multi-threaded = []
 
 [dependencies]
-cel = "0.16.0"
+cel = { workspace = true }
 compact_str = { workspace = true }
-crossfire = "3.1.22"
 http = { workspace = true }
-http-serde-ext = "1.0.2"
+http-serde-ext = { workspace = true }
 hyper = { workspace = true, default-features = false, features = ["server"] }
 hyper-body-utils = { workspace = true }
-log.workspace = true
-logforth-core.workspace = true
-papaya = "0.2.5"
+papaya = { workspace = true }
 serde = { workspace = true, features = ["derive", "rc"] }
 thiserror = { workspace = true }
 time = { workspace = true, features = ["formatting"] }
+tracing = { workspace = true }
 typetag = { workspace = true }
 
 [dev-dependencies]

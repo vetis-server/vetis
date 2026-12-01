@@ -4,6 +4,7 @@ use crate::{
 };
 use cel::Context;
 use serde::{Deserialize, Serialize};
+use std::fmt::Debug;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Deserialize, Serialize, PartialOrd, Ord)]
 /// HookPhase is used to tell on which request phase this code
@@ -31,12 +32,12 @@ pub enum HookPhase {
 
 /// Trait for handling different types of hooks for a host
 pub trait Hook {
-    /// Setup a hook
+    /// Initialize a hook
     ///
     /// # Return
     ///
-    /// * `VetisFutureResult<'a, ()>` - A result of hook setup
-    fn setup<'a>(&'a mut self) -> VetisFutureResult<'a, ()>;
+    /// * `VetisFutureResult<'a, ()>` - A result of hook init
+    fn init<'a>(&'a mut self) -> VetisFutureResult<'a, ()>;
 
     /// Check if there's a match within this uri
     ///
@@ -79,26 +80,26 @@ pub trait Hook {
 
 #[typetag::serde(tag = "name")]
 /// A trait which describe Hook configuration
-pub trait HookConfig {
+pub trait HookConfig: Debug {
     /// Returns a matcher
     ///
     /// # Returns
     ///
     /// * `Option<&String>` - Matcher for this hook
-    fn matcher(&self) -> Option<&Box<dyn MatcherConfig>>;
+    fn matcher(&self) -> Option<&dyn MatcherConfig>;
     /// Allow clone any type which implements
-    /// HookConfig
+    /// MatcherConfig
     ///
     /// # Returns
     ///
-    /// * `Box<dyn HookConfig>` - Clone of boxed Hook config
+    /// * `Box<dyn MatcherConfig>` - Clone of boxed matcher config
     fn boxed_clone(&self) -> Box<dyn HookConfig>;
     /// Returns a boxed Hook out of it
     ///
     /// # Returns
     ///
-    /// * `Box<dyn Hook>` - A boxed path
-    fn boxed_hook<'a>(&'a self) -> Box<dyn VetisHook>;
+    /// * `Box<dyn VetisHook>` - A boxed hook
+    fn boxed_hook(&self) -> Box<dyn VetisHook>;
 }
 
 impl Clone for Box<dyn HookConfig> {

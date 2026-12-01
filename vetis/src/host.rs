@@ -1,15 +1,16 @@
-use crate::VetisHooks;
+use crate::cache::CacheConfig;
 use crate::errors::RuntimeError;
 use crate::hook::HookConfig;
+use crate::security::Tls;
 use crate::{
-    LogSender, Request, Response, Str, VetisFutureResult, VetisResult,
+    Request, Response, Str, VetisFutureResult, VetisResult,
     errors::{ConfigError, VetisError},
     hook::{self},
-    log::{self, LogConfig, Logger},
+    log::{self, LogConfig},
     security::TlsConfig,
     telemetry::{self, TelemetryConfig},
 };
-use ::log::warn;
+use crate::{VetisCache, VetisHooks};
 use http::{
     Version,
     header::{
@@ -25,6 +26,7 @@ use std::{
     path::PathBuf,
     time::Duration,
 };
+use tracing::warn;
 
 const MAX_REQUEST_SIZE: i32 = 10485760;
 
@@ -155,10 +157,11 @@ pub struct HostConfigBuilder {
     allow_unsafe_conn: bool,
     max_request_size: i32,
     default_headers: Option<Vec<(Str, Str)>>,
-    tls: Option<TlsConfig>,
     status_pages: Option<HashMap<u16, Str>>,
     enable_hsts: bool,
     bind_addresses: Vec<(IpAddr, u16)>,
+    cache: Option<Box<dyn CacheConfig>>,
+    tls: Option<TlsConfig>,
     log: Option<Box<dyn log::LogConfig>>,
     telemetry: Option<Box<dyn telemetry::TelemetryConfig>>,
     hooks: Option<Vec<Box<dyn hook::HookConfig>>>,
@@ -192,9 +195,21 @@ impl HostConfigBuilder {
         self
     }
 
-    /// Sets the security configuration for HTTPS.
+    /// Enables or disables HSTS for this host.
     ///
-    /// When provided, the virtual host will use TLS for secure connections.
+    /// # Notes
+    ///
+    /// When enabled, responses will contain a header to enforce use of HTTPS.
+    /// It is recommended to set it to true for production deployments, set tls
+    /// will automatically enable HSTS.
+    pub fn enable_hsts(mut self, enable_hsts: bool) -> Self {
+        self.enable_hsts = enable_hsts;
+        self
+    }
+
+    /// Sets the tls configuration for HTTPS.
+    ///
+    /// When provided, the host will use TLS for secure connections.
     ///
     /// # Notes:
     ///
@@ -205,15 +220,18 @@ impl HostConfigBuilder {
         self
     }
 
-    /// Enables or disables HSTS for this host.
+    /// Sets the cache configuration.
     ///
-    /// # Notes
+    /// When provided, host will use it to initialize cache.
     ///
-    /// When enabled, responses will contain a header to enforce use of HTTPS.
-    /// It is recommended to set it to true for production deployments, set tls
-    /// will automatically enable HSTS.
-    pub fn enable_hsts(mut self, enable_hsts: bool) -> Self {
-        self.enable_hsts = enable_hsts;
+    /// # Arguments
+    ///
+    /// * `cache` - Cache configuration
+    pub fn cache<C>(mut self, cache: C) -> Self
+    where
+        C: CacheConfig + 'static,
+    {
+        self.cache = Some(Box::new(cache));
         self
     }
 
@@ -362,12 +380,12 @@ impl HostConfigBuilder {
             .hostname
             .is_empty()
         {
-            return Err(VetisError::Config(ConfigError::host("Missing hostname")));
+            return Err(VetisError::config(ConfigError::host("Missing hostname")));
         }
 
         if let Some(root_dir) = &self.root_directory {
             if !root_dir.exists() {
-                return Err(VetisError::Config(ConfigError::host(compact_str::format_compact!(
+                return Err(VetisError::config(ConfigError::host(compact_str::format_compact!(
                     "root_directory does not exist: {:?}",
                     root_dir
                 ))));
@@ -378,7 +396,7 @@ impl HostConfigBuilder {
             .bind_addresses
             .is_empty()
         {
-            return Err(VetisError::Config(ConfigError::host(
+            return Err(VetisError::config(ConfigError::host(
                 "You must bind this host to an ip and port.",
             )));
         }
@@ -393,7 +411,7 @@ impl HostConfigBuilder {
         }
 
         if self.enable_hsts && self.tls.is_none() {
-            return Err(VetisError::Config(ConfigError::host(
+            return Err(VetisError::config(ConfigError::host(
                 "HSTS is enabled, but there's no TLS configuration set, please configure TLS.",
             )));
         }
@@ -418,7 +436,7 @@ impl HostConfigBuilder {
             };
 
             if !cert_path.exists() {
-                return Err(VetisError::Config(ConfigError::tls("Certificate not found!")));
+                return Err(VetisError::config(ConfigError::tls("Certificate not found!")));
             }
 
             let key_path = if tls_config
@@ -438,21 +456,21 @@ impl HostConfigBuilder {
             };
 
             if !key_path.exists() {
-                return Err(VetisError::Config(ConfigError::tls("Key not found!")));
+                return Err(VetisError::config(ConfigError::tls("Key not found!")));
             }
         } else if let Some(tls_config) = &self.tls {
             if !tls_config
                 .cert_file()
                 .exists()
             {
-                return Err(VetisError::Config(ConfigError::tls("Certificate not found!")));
+                return Err(VetisError::config(ConfigError::tls("Certificate not found!")));
             }
 
             if !tls_config
                 .key_file()
                 .exists()
             {
-                return Err(VetisError::Config(ConfigError::tls("Key not found!")));
+                return Err(VetisError::config(ConfigError::tls("Key not found!")));
             }
         }
 
@@ -464,19 +482,18 @@ impl HostConfigBuilder {
             max_request_size: self.max_request_size,
             default_headers: self
                 .default_headers
-                .map_or(None, |val| Some(val.into_boxed_slice())),
-            tls: self.tls,
+                .map(|val| val.into_boxed_slice()),
             status_pages: self.status_pages,
             enable_hsts: self.enable_hsts,
             bind_addresses: self
                 .bind_addresses
                 .as_slice()
                 .into(),
+            cache: self.cache,
+            tls: self.tls,
             log: self.log,
             telemetry: self.telemetry,
-            hooks: self
-                .hooks
-                .map_or(None, |val| Some(val.into_boxed_slice())),
+            hooks: self.hooks,
         })
     }
 }
@@ -488,7 +505,7 @@ impl HostConfigBuilder {
 ///
 /// Virtual hosts allow multiple domains to be served by the same
 /// server instance, each with its own configuration and handlers.
-#[derive(Deserialize, Clone)]
+#[derive(Deserialize, Clone, Debug)]
 #[serde(default)]
 pub struct HostConfig {
     hostname: Str,
@@ -498,13 +515,14 @@ pub struct HostConfig {
     allow_unsafe_conn: bool,
     max_request_size: i32,
     default_headers: Option<Box<[(Str, Str)]>>,
-    tls: Option<TlsConfig>,
     status_pages: Option<HashMap<u16, Str>>,
     enable_hsts: bool,
     bind_addresses: Box<[(IpAddr, u16)]>,
+    cache: Option<Box<dyn CacheConfig>>,
+    tls: Option<TlsConfig>,
     log: Option<Box<dyn log::LogConfig>>,
     telemetry: Option<Box<dyn telemetry::TelemetryConfig>>,
-    hooks: Option<Box<[Box<dyn hook::HookConfig>]>>,
+    hooks: Option<Vec<Box<dyn hook::HookConfig>>>,
 }
 
 impl HostConfig {
@@ -532,10 +550,11 @@ impl HostConfig {
             allow_unsafe_conn: false,
             max_request_size: MAX_REQUEST_SIZE,
             default_headers: None,
-            tls: None,
             status_pages: None,
             enable_hsts: false,
             bind_addresses: [].into(),
+            cache: None,
+            tls: None,
             log: None,
             telemetry: None,
             hooks: None,
@@ -561,6 +580,16 @@ impl HostConfig {
             .as_ref()
     }
 
+    /// Returns mutable root directory.
+    ///
+    /// # Returns
+    ///
+    /// * `&str` - The root directory.
+    pub fn root_directory_mut(&mut self) -> Option<&mut PathBuf> {
+        self.root_directory
+            .as_mut()
+    }
+
     /// Returns HTTP protocol.
     ///
     /// # Returns
@@ -570,50 +599,22 @@ impl HostConfig {
         &self.protos
     }
 
-    /// Returns HTTP protocol.
+    /// Returns mutable HTTP protocol.
     ///
     /// # Returns
     ///
-    /// * `bool` - True if unsafe connections are allowed
-    pub fn allow_unsafe_connections(&self) -> bool {
-        self.allow_unsafe_conn
+    /// * `&Vec<Version>` - List of protocol versions
+    pub fn protos_mut(&mut self) -> &mut Vec<Version> {
+        &mut self.protos
     }
 
-    /// Return max request size
+    /// Return bind addresses.
     ///
     /// # Returns
     ///
-    /// * `i32` - Size of request body
-    pub fn max_request_size(&self) -> i32 {
-        self.max_request_size
-    }
-
-    /// Returns the default headers.
-    ///
-    /// # Returns
-    ///
-    /// * `Option<&Arc<[(Str, Str)]>>` - The default headers.
-    pub fn default_headers(&self) -> Option<&Box<[(Str, Str)]>> {
-        self.default_headers
-            .as_ref()
-    }
-
-    /// Returns the tls configuration if present.
-    ///
-    /// # Returns
-    ///
-    /// * `&Option<TlsConfig>` - The security configuration if present.
-    pub fn tls(&self) -> Option<&TlsConfig> {
-        self.tls.as_ref()
-    }
-
-    /// Returns the status pages.
-    ///
-    /// # Returns
-    ///
-    /// * `&Option<HashMap<u16, String>>` - The status pages.
-    pub fn status_pages(&self) -> Option<&HashMap<u16, Str>> {
-        self.status_pages
+    /// * `&Vec<(IpAddr, u16)>` - The bind addresses.
+    pub fn bind_addresses(&self) -> &[(IpAddr, u16)] {
+        self.bind_addresses
             .as_ref()
     }
 
@@ -626,32 +627,174 @@ impl HostConfig {
         self.enable_hsts
     }
 
-    /// Return bind addresses.
+    /// Returns mutable hsts setting.
     ///
     /// # Returns
     ///
-    /// * `&Vec<(IpAddr, u16)>` - The bind addresses.
-    pub fn bind_addresses(&self) -> &Box<[(IpAddr, u16)]> {
-        &self.bind_addresses
+    /// * `&mut bool` - if true, will add HSTS headers to response.
+    pub fn enable_hsts_mut(&mut self) -> &mut bool {
+        &mut self.enable_hsts
+    }
+
+    /// Returns HTTP protocol.
+    ///
+    /// # Returns
+    ///
+    /// * `bool` - True if unsafe connections are allowed
+    pub fn allow_unsafe_connections(&self) -> bool {
+        self.allow_unsafe_conn
+    }
+
+    /// Returns mutable unsafe connection setting.
+    ///
+    /// # Returns
+    ///
+    /// * `&mut bool` - True if unsafe connections are allowed
+    pub fn allow_unsafe_connections_mut(&mut self) -> &mut bool {
+        &mut self.allow_unsafe_conn
+    }
+
+    /// Return max request size
+    ///
+    /// # Returns
+    ///
+    /// * `i32` - Size of request body
+    pub fn max_request_size(&self) -> i32 {
+        self.max_request_size
+    }
+
+    /// Return mutable max request size
+    ///
+    /// # Returns
+    ///
+    /// * `&mut i32` - Size of request body
+    pub fn max_request_size_mut(&mut self) -> &mut i32 {
+        &mut self.max_request_size
+    }
+
+    /// Returns the default headers.
+    ///
+    /// # Returns
+    ///
+    /// * `Option<&Arc<[(Str, Str)]>>` - The default headers.
+    pub fn default_headers(&self) -> Option<&[(Str, Str)]> {
+        self.default_headers
+            .as_deref()
+    }
+
+    /// Returns the mutable default headers.
+    ///
+    /// # Returns
+    ///
+    /// * `Option<&mut Arc<[(Str, Str)]>>` - The mutable default headers.
+    pub fn default_headers_mut(&mut self) -> Option<&mut [(Str, Str)]> {
+        self.default_headers
+            .as_mut()
+            .map(|h| h.as_mut())
+    }
+
+    /// Returns the status pages.
+    ///
+    /// # Returns
+    ///
+    /// * `&Option<HashMap<u16, String>>` - The status pages.
+    pub fn status_pages(&self) -> Option<&HashMap<u16, Str>> {
+        self.status_pages
+            .as_ref()
+    }
+
+    /// Returns the mutable status pages.
+    ///
+    /// # Returns
+    ///
+    /// * `&Option<&mut HashMap<u16, String>>` - The status pages.
+    pub fn status_pages_mut(&mut self) -> Option<&mut HashMap<u16, Str>> {
+        self.status_pages
+            .as_mut()
+    }
+
+    /// Returns cache configuration, if present.
+    ///
+    /// # Returns
+    ///
+    /// * `Option<&CacheConfig>` - The cache configuration, if provided.
+    pub fn cache(&self) -> Option<&dyn CacheConfig> {
+        self.cache
+            .as_ref()
+            .map(|c| c.as_ref())
+    }
+
+    /// Returns mut cache configuration, if present.
+    ///
+    /// # Returns
+    ///
+    /// * `Option<&mut dyn CacheConfig>` - The mutable cache configuration, if provided.
+    pub fn cache_mut(&mut self) -> Option<&mut dyn CacheConfig> {
+        self.cache
+            .as_mut()
+            .map(|c| c.as_mut() as _)
+    }
+
+    /// Returns tls configuration, if present.
+    ///
+    /// # Returns
+    ///
+    /// * `Option<&TlsConfig>` - The tls configuration, if provided.
+    pub fn tls(&self) -> Option<&TlsConfig> {
+        self.tls.as_ref()
+    }
+
+    /// Returns mutable tls configuration, if present.
+    ///
+    /// # Returns
+    ///
+    /// * `Option<&mut TlsConfig>` - The tls configuration, if provided.
+    pub fn tls_mut(&mut self) -> Option<&mut TlsConfig> {
+        self.tls.as_mut()
     }
 
     /// Return log config instance.
     ///
     /// # Returns
     ///
-    /// * `&Vec<Box<dyn LogConfig>>` - The log config.
-    pub fn log(&self) -> Option<&Box<dyn log::LogConfig>> {
-        self.log.as_ref()
+    /// * Option<&dyn LogConfig>` - The log config.
+    pub fn log(&self) -> Option<&dyn log::LogConfig> {
+        self.log
+            .as_ref()
+            .map(|l| l.as_ref() as _)
+    }
+
+    /// Return mutable log config instance.
+    ///
+    /// # Returns
+    ///
+    /// * Option<&mut dyn LogConfig>` - The log config.
+    pub fn log_mut(&mut self) -> Option<&mut dyn log::LogConfig> {
+        self.log
+            .as_mut()
+            .map(|l| l.as_mut() as _)
     }
 
     /// Return telemetry config instance.
     ///
     /// # Returns
     ///
-    /// * `&Vec<Box<dyn TelemetryConfig>>` - The telemetry config.
-    pub fn telemetry(&self) -> Option<&Box<dyn telemetry::TelemetryConfig>> {
+    /// * `Option<&dyn telemetry::TelemetryConfig>` - The telemetry config.
+    pub fn telemetry(&self) -> Option<&dyn telemetry::TelemetryConfig> {
         self.telemetry
             .as_ref()
+            .map(|t| t.as_ref())
+    }
+
+    /// Return mutable telemetry config instance.
+    ///
+    /// # Returns
+    ///
+    /// * `Option<&mut dyn telemetry::TelemetryConfig>` - The mutable telemetry config.
+    pub fn telemetry_mut(&mut self) -> Option<&mut dyn telemetry::TelemetryConfig> {
+        self.telemetry
+            .as_mut()
+            .map(|t| t.as_mut() as _)
     }
 
     /// Return Hooks configuration.
@@ -659,8 +802,17 @@ impl HostConfig {
     /// # Returns
     ///
     /// * `&Vec<Box<dyn HookConfig>>` - The Hooks configuration.
-    pub fn hooks(&self) -> Option<&Box<[Box<dyn hook::HookConfig>]>> {
+    pub fn hooks(&self) -> Option<&Vec<Box<dyn hook::HookConfig>>> {
         self.hooks.as_ref()
+    }
+
+    /// Return mutable Hooks configuration.
+    ///
+    /// # Returns
+    ///
+    /// * `&mut Vec<Box<dyn HookConfig>>` - The mutable Hooks configuration.
+    pub fn hooks_mut(&mut self) -> Option<&mut Vec<Box<dyn hook::HookConfig>>> {
+        self.hooks.as_mut()
     }
 }
 
@@ -689,10 +841,11 @@ impl Default for HostConfig {
             allow_unsafe_conn: false,
             max_request_size: 1000000,
             default_headers: Some(default_headers.into()),
-            tls: None,
             status_pages: None,
             enable_hsts: false,
             bind_addresses: [(IpAddr::V4(Ipv4Addr::UNSPECIFIED), 80)].into(),
+            cache: None,
+            tls: None,
             log: None,
             telemetry: None,
             hooks: None,
@@ -718,6 +871,12 @@ impl From<(&str, &str)> for HostConfig {
 
 /// Host trait
 pub trait Host {
+    /// Initialize a host
+    ///
+    /// # Return
+    ///
+    /// * `VetisFutureResult<'a, ()>` - A result of host init
+    fn init<'a>(&'a mut self) -> VetisFutureResult<'a, ()>;
     /// Returns host configuration
     ///
     /// # Returns
@@ -741,6 +900,34 @@ pub trait Host {
         self.config()
             .hostname()
     }
+
+    /// Returns tls
+    ///
+    /// # Returns
+    ///
+    /// * `Option<&Tls>` - A optional Tls instance.
+    fn tls(&self) -> Option<&Tls>;
+
+    /// Returns mutable tls
+    ///
+    /// # Returns
+    ///
+    /// * `Option<&mut Tls>` - A optional mutable Tls instance.
+    fn tls_mut(&mut self) -> Option<&mut Tls>;
+
+    /// Returns cache
+    ///
+    /// # Returns
+    ///
+    /// * `Option<&Box<dyn VetisCache>>` - A optional Cache instance.
+    fn cache(&self) -> Option<&dyn VetisCache>;
+
+    /// Returns mutable cache
+    ///
+    /// # Returns
+    ///
+    /// * `Option<&mut Box<dyn VetisCache>>` - A optional mutable Cache instance.
+    fn cache_mut(&mut self) -> Option<&mut dyn VetisCache>;
 
     /// Returns host Hooks
     ///
@@ -766,11 +953,7 @@ pub trait Host {
     ///
     /// * `VetisFutureResult<'a, Response>` - A pinned box containing the future
     ///   that will resolve to a `Result<Response, VetisError>`.
-    fn serve_status_page<'a>(
-        &'a self,
-        error: RuntimeError,
-        logger: Option<Logger<LogSender>>,
-    ) -> VetisFutureResult<'a, Response>;
+    fn serve_status_page<'a>(&'a self, error: RuntimeError) -> VetisFutureResult<'a, Response>;
 
     /// Route request to the appropriate handler
     ///
@@ -782,9 +965,5 @@ pub trait Host {
     ///
     /// * `VetisFutureResult<'a, Response>` - A pinned box containing the future
     ///   that will resolve to a `Result<Response, VetisError>`.
-    fn route<'a>(
-        &'a self,
-        request: Request,
-        logger: Option<Logger<LogSender>>,
-    ) -> VetisFutureResult<'a, Response>;
+    fn route<'a>(&'a self, request: Request) -> VetisFutureResult<'a, Response>;
 }
