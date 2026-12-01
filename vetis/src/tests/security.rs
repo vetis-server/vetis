@@ -96,39 +96,39 @@ fn test_tls_config_build_full() {
 #[test]
 fn test_tls_config_cert_getter() {
     let cert = vec![1, 2, 3, 4, 5];
-    let config = Tls::from_cert_and_key(&cert, &vec![6, 7, 8]);
+    let config = Tls::from_cert_and_key(&cert, &[6, 7, 8]);
     assert_eq!(config.cert(), &cert);
 }
 
 #[test]
 fn test_tls_config_key_getter() {
     let key = vec![10, 20, 30, 40];
-    let config = Tls::from_cert_and_key(&vec![1, 2, 3], &key);
+    let config = Tls::from_cert_and_key(&[1, 2, 3], &key);
     assert_eq!(config.key(), &key);
 }
 
 #[test]
 fn test_tls_config_ca_cert_getter_none() {
-    let config = Tls::from_cert_and_key(&vec![1, 2, 3], &vec![4, 5, 6]);
+    let config = Tls::from_cert_and_key(&[1, 2, 3], &[4, 5, 6]);
     assert_eq!(config.ca(), &None);
 }
 
 #[test]
 fn test_tls_config_ca_cert_getter_some() {
     let ca_cert = vec![100, 200, 255];
-    let config = Tls::from_cert_and_key(&vec![1, 2, 3], &vec![4, 5, 6]).with_ca(&ca_cert);
+    let config = Tls::from_cert_and_key(&[1, 2, 3], &[4, 5, 6]).with_ca(&ca_cert);
 
     assert_eq!(config.ca(), &Some(ca_cert));
 }
 
 #[test]
 fn test_tls_config_client_auth_getter_true() {
-    let config = Tls::from_cert_and_key(&vec![1, 2, 3], &vec![4, 5, 6]).with_client_auth(true);
+    let config = Tls::from_cert_and_key(&[1, 2, 3], &[4, 5, 6]).with_client_auth(true);
     assert!(config.client_auth());
 }
 
 #[test]
 fn test_tls_config_client_auth_getter_false() {
-    let config = Tls::from_cert_and_key(&vec![1, 2, 3], &vec![4, 5, 6]).with_client_auth(false);
+    let config = Tls::from_cert_and_key(&[1, 2, 3], &[4, 5, 6]).with_client_auth(false);
     assert!(!config.client_auth());
 }

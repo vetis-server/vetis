@@ -192,8 +192,8 @@ fn test_host_config_build_missing_hostname() {
         .build();
 
     assert!(result.is_err());
-    match result {
-        Err(VetisError::Config(ConfigError::Host(msg))) => {
+    match &result {
+        Err(VetisError::Config(config_error)) if let ConfigError::Host(msg) = &**config_error => {
             assert_eq!(msg, "Missing hostname");
         }
         _ => panic!("Expected ConfigError::host"),
@@ -217,8 +217,8 @@ fn test_host_config_build_nonexistent_root_directory() {
         .build();
 
     assert!(result.is_err());
-    match result {
-        Err(VetisError::Config(ConfigError::Host(msg))) => {
+    match &result {
+        Err(VetisError::Config(config_error)) if let ConfigError::Host(msg) = &**config_error => {
             assert!(msg.contains("root_directory does not exist"));
         }
         _ => panic!("Expected ConfigError::host"),
@@ -433,7 +433,6 @@ fn test_alt_service_builder() {
             Version::HTTP_3 => "h3",
             _ => "",
         };
-        expect(format!("{}", content))
-            .to_be(eq(format!("{alpn}=example.com:443,ma=432000,persist=1")));
+        expect(content).to_be(eq(format!("{alpn}=example.com:443,ma=432000,persist=1")));
     }
 }

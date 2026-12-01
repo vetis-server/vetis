@@ -1,187 +1,147 @@
-use crate::{Str, VetisResult, matcher::MatcherConfig};
-use compact_str::ToCompactString;
-use serde::{Deserialize, Serialize};
-use std::{collections::HashMap, time::Duration};
+//! Worth to mention this module is to allow organize cache configuration only, chache initialization
+//! should not be done by neither vetis or one of its runtime crates, but by any of its consumers like
+//! front or vetis-server.
+use crate::{Request, Response, VetisCache, VetisFutureResult, matcher::MatcherConfig};
+use cel::Context;
+use std::fmt::Debug;
 
-/// Builder for creating `CacheHookConfig` instances.
-pub struct CacheConfigBuilder {
-    matcher: Option<Box<dyn MatcherConfig>>,
-    ttl: Duration,
-    max_body_size: usize,
-    status_ttl: HashMap<Str, Duration>,
-    l1_backend: Option<Box<dyn CacheBackendConfig>>,
-    l2_backend: Option<Box<dyn CacheBackendConfig>>,
+#[typetag::serde(tag = "provider")]
+/// A trait which describe Hook configuration
+pub trait CacheConfig: Debug {
+    /// Returns a matcher
+    ///
+    /// # Returns
+    ///
+    /// * `Option<&String>` - Matcher for this hook
+    fn matcher(&self) -> Option<&dyn MatcherConfig>;
+    /// Allow clone any type which implements CacheConfig
+    ///
+    /// # Returns
+    ///
+    /// * `Box<dyn CacheConfig>` - Clone of boxed cache config
+    fn boxed_clone(&self) -> Box<dyn CacheConfig>;
+
+    /// Create cache out of this configuration
+    ///
+    /// # Returns
+    ///
+    /// * `Box<dyn VetisCache>` - Boxed cache trait implementation
+    fn boxed_cache(&self) -> Box<dyn VetisCache>;
 }
 
-impl CacheConfigBuilder {
-    /// Allow set a matcher
-    ///
-    /// # Returns
-    ///
-    /// * `Self` - The builder.
-    pub fn matcher<M>(mut self, matcher: M) -> Self
-    where
-        M: MatcherConfig + 'static,
-    {
-        self.matcher = Some(Box::new(matcher));
-        self
-    }
-
-    /// Allow set a global ttl
-    ///
-    /// # Returns
-    ///
-    /// * `Self` - The builder.
-    pub fn ttl(mut self, ttl: Duration) -> Self {
-        self.ttl = ttl;
-        self
-    }
-
-    /// Allow set a max max body size
-    ///
-    /// # Returns
-    ///
-    /// * `Self` - The builder.
-    pub fn max_body_size(mut self, max_size: usize) -> Self {
-        self.max_body_size = max_size;
-        self
-    }
-
-    /// Allow add per status ttl
-    ///
-    /// # Returns
-    ///
-    /// * `Self` - The builder.
-    pub fn add_status_tll(mut self, code: &str, duration: Duration) -> Self {
-        self.status_ttl
-            .insert(code.to_compact_string(), duration);
-        self
-    }
-
-    /// Allow set a l1 cache backend
-    ///
-    /// # Returns
-    ///
-    /// * `Self` - The builder.
-    pub fn add_l1_backend<B>(mut self, config: B) -> Self
-    where
-        B: CacheBackendConfig + 'static,
-    {
-        self.l1_backend = Some(Box::new(config));
-        self
-    }
-
-    /// Allow set a l2 cache backend
-    ///
-    /// # Returns
-    ///
-    /// * `Self` - The builder.
-    pub fn add_l2_backend<B>(mut self, config: B) -> Self
-    where
-        B: CacheBackendConfig + 'static,
-    {
-        self.l2_backend = Some(Box::new(config));
-        self
-    }
-
-    /// Build the `CacheHookConfig` with the configured settings.
-    ///
-    /// # Returns
-    ///
-    /// * `VetisResult<CacheHookConfig>` - The `CacheHookConfig` with the configured settings.
-    pub fn build(self) -> VetisResult<CacheConfig> {
-        Ok(CacheConfig {
-            matcher: self
-                .matcher
-                .map_or(None, |val| Some(val)),
-            ttl: self.ttl,
-            max_body_size: self.max_body_size,
-            status_ttl: self.status_ttl,
-            l1_backend: self
-                .l1_backend
-                .map_or(None, |val| Some(val)),
-            l2_backend: self
-                .l2_backend
-                .map_or(None, |val| Some(val)),
-        })
-    }
-}
-
-/// Configuration for webserver cache.
-#[derive(Clone, Serialize, Deserialize)]
-pub struct CacheConfig {
-    matcher: Option<Box<dyn MatcherConfig>>,
-    ttl: Duration,
-    max_body_size: usize,
-    status_ttl: HashMap<Str, Duration>,
-    l1_backend: Option<Box<dyn CacheBackendConfig>>,
-    l2_backend: Option<Box<dyn CacheBackendConfig>>,
-}
-
-impl CacheConfig {
-    /// Return cache matcher
-    pub fn matcher(&self) -> Option<&Box<dyn MatcherConfig>> {
-        self.matcher
-            .as_ref()
-    }
-
-    /// Return cache defaul ttl
-    pub fn ttl(&self) -> Duration {
-        self.ttl
-    }
-
-    /// Return max body size
-    pub fn max_body_size(&self) -> usize {
-        self.max_body_size
-    }
-
-    /// Return ttl overide by status
-    pub fn status_ttl(&self) -> &HashMap<Str, Duration> {
-        &self.status_ttl
-    }
-
-    /// Returns l1 cache backend configuration
-    pub fn l1_backend(&self) -> Option<&Box<dyn CacheBackendConfig>> {
-        self.l1_backend
-            .as_ref()
-    }
-
-    /// Returns l2 cache backend configuration
-    pub fn l2_backend(&self) -> Option<&Box<dyn CacheBackendConfig>> {
-        self.l2_backend
-            .as_ref()
-    }
-
-    /// Allow create a new `CacheConfigBuilder` with default settings.
-    ///
-    /// # Returns
-    ///
-    /// * `CacheConfigBuilder` - The builder.
-    pub fn builder() -> CacheConfigBuilder {
-        CacheConfigBuilder {
-            matcher: None,
-            ttl: Duration::from_mins(5),
-            max_body_size: 50 * (1024 ^ 2),
-            status_ttl: HashMap::new(),
-            l1_backend: None,
-            l2_backend: None,
-        }
+impl Clone for Box<dyn CacheConfig> {
+    fn clone(&self) -> Self {
+        self.boxed_clone()
     }
 }
 
 #[typetag::serde(tag = "engine")]
 /// A trait which describe Hook configuration
-pub trait CacheBackendConfig {
-    /// Allow clone any type which implements CacheBackendConfig
+pub trait L1CacheBackendConfig: Debug {
+    /// Allow clone any type which implements L1CacheBackendConfig
     ///
     /// # Returns
     ///
-    /// * `Box<dyn CacheBackendConfig>` - Clone of boxed cache backend config
-    fn boxed_clone(&self) -> Box<dyn CacheBackendConfig>;
+    /// * `Box<dyn L1CacheBackendConfig>` - Clone of boxed cache backend config
+    fn boxed_clone(&self) -> Box<dyn L1CacheBackendConfig>;
 }
 
-impl Clone for Box<dyn CacheBackendConfig> {
+impl Clone for Box<dyn L1CacheBackendConfig> {
     fn clone(&self) -> Self {
         self.boxed_clone()
     }
+}
+
+#[typetag::serde(tag = "engine")]
+/// A trait which describe Hook configuration
+pub trait L2CacheBackendConfig: Debug {
+    /// Allow clone any type which implements L2CacheBackendConfig
+    ///
+    /// # Returns
+    ///
+    /// * `Box<dyn L2CacheBackendConfig>` - Clone of boxed cache backend config
+    fn boxed_clone(&self) -> Box<dyn L2CacheBackendConfig>;
+}
+
+impl Clone for Box<dyn L2CacheBackendConfig> {
+    fn clone(&self) -> Self {
+        self.boxed_clone()
+    }
+}
+
+/// A trait which allow pluggable cache solutions
+pub trait Cache {
+    /// Initialize a cache
+    ///
+    /// # Return
+    ///
+    /// * `VetisFutureResult<'a, ()>` - A result of cache init
+    fn init<'a>(&'a mut self) -> VetisFutureResult<'a, ()>;
+    /// Check if there's a match within this uri
+    ///
+    /// # Parameters
+    ///
+    /// * `context` - A expression language context for request evaluation.
+    ///
+    /// # Return
+    ///
+    /// * `bool` - True if there's a match
+    fn has_matches(&self, context: &Context) -> bool;
+    /// Allow lookup if there's a response for a request
+    ///
+    /// # Arguments
+    ///
+    /// * `request` - Request from which check if there's a response cached
+    ///
+    /// # Returns
+    ///
+    /// * `VetisResult<Option<Response>>` - A result with optional cached response
+    fn lookup<'a>(&'a self, request: &'a Request) -> VetisFutureResult<'a, Option<Response>>;
+
+    /// Store a response on cache
+    ///
+    /// # Arguments
+    ///
+    /// * `response` = Response to be cached
+    ///
+    /// # Returns
+    ///
+    /// * `VetisFutureResult<()>` - If response has been successfully cached
+    fn store<'a>(
+        &'a self,
+        request: &'a Request,
+        response: Response,
+    ) -> VetisFutureResult<'a, Response>;
+}
+
+/// Converter trait from L1CacheBackendConfig to an external l1 cache backend
+pub trait ToL1CacheBackend
+where
+    Self: L1CacheBackendConfig,
+{
+    /// Target L1 Backend
+    type L1CacheBackend;
+
+    /// Takes an L1CacheBackendConfig and convert to an external l1 cache backend
+    ///
+    /// # Returns
+    ///
+    /// * `VetisFutureResult<'a, Self::L1CacheBackend>` - External cache backend
+    fn to_l1_backend<'a>(&'a self) -> VetisFutureResult<'a, Self::L1CacheBackend>;
+}
+
+/// Converter trait from L2CacheBackendConfig to an external l2 cache backend
+pub trait ToL2CacheBackend
+where
+    Self: L2CacheBackendConfig,
+{
+    /// Target L2 Backend
+    type L2CacheBackend;
+
+    /// Takes an L2CacheBackendConfig and convert to an external l2 cache backend
+    ///
+    /// # Returns
+    ///
+    /// * `VetisFutureResult<'a, Self::L2CacheBackend>` - External cache backend
+    fn to_l2_backend<'a>(&'a self) -> VetisFutureResult<'a, Self::L2CacheBackend>;
 }

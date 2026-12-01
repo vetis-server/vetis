@@ -19,7 +19,7 @@ use thiserror::Error;
 pub enum VetisError {
     /// Configuration-related errors
     #[error("Configuration error: {0}")]
-    Config(#[from] ConfigError),
+    Config(#[from] Box<ConfigError>),
     /// Failed to bind to a network address
     #[error("Failed to bind to address: {0}")]
     Bind(Str),
@@ -31,13 +31,10 @@ pub enum VetisError {
     Io(Str),
     /// Server startup errors
     #[error("Failed to start server: {0}")]
-    Startup(#[from] StartupError),
+    Startup(#[from] Box<StartupError>),
     /// Server shutdown errors
     #[error("Failed to stop server: {0}")]
     Stop(Str),
-    /// Request handler errors
-    #[error("Handler error: {0}")]
-    Handler(Str),
     /// Request handler errors
     #[error("Hook error: {0}")]
     Hook(Str),
@@ -55,34 +52,37 @@ pub enum VetisError {
     NoInstances,
     /// Listener related errors
     #[error("Listener error: {0}")]
-    Listener(#[from] ListenerError),
+    Listener(#[from] Box<ListenerError>),
     /// Virtual host related errors
     #[error("Host error: {0}")]
-    Host(#[from] HostError),
+    Host(#[from] Box<HostError>),
     /// Matcher related errors
     #[error("Matcher error: {0}")]
     Matcher(Str),
+    /// Cache related errors
+    #[error("Cache error: {0}")]
+    Cache(Str),
 }
 
 impl VetisError {
     /// Create a new VetisError::Config variant
     pub fn config(inner: ConfigError) -> Self {
-        Self::Config(inner)
+        Self::Config(Box::new(inner))
     }
 
     /// Create a new VetisError::Host variant
     pub fn host(inner: HostError) -> Self {
-        Self::Host(inner)
+        Self::Host(Box::new(inner))
     }
 
     /// Create a new VetisError::Listener variant
     pub fn listener(inner: ListenerError) -> Self {
-        Self::Listener(inner)
+        Self::Listener(Box::new(inner))
     }
 
     /// Create a new VetisError::Startup variant
     pub fn startup(inner: StartupError) -> Self {
-        Self::Startup(inner)
+        Self::Startup(Box::new(inner))
     }
 
     /// Create a new VetisError::Bind variant
@@ -110,11 +110,6 @@ impl VetisError {
         Self::Hook(field.into())
     }
 
-    /// Create a new ConfigError::Handler variant
-    pub fn handler(field: impl Into<Str>) -> Self {
-        Self::Handler(field.into())
-    }
-
     /// Create a new ConfigError::Udp variant
     pub fn udp(field: impl Into<Str>) -> Self {
         Self::Udp(field.into())
@@ -133,6 +128,11 @@ impl VetisError {
     /// Create a new ConfigError::Matcher variant
     pub fn matcher(field: impl Into<Str>) -> Self {
         Self::Matcher(field.into())
+    }
+
+    /// Create a new ConfigError::Matcher variant
+    pub fn cache(field: impl Into<Str>) -> Self {
+        Self::Cache(field.into())
     }
 }
 
@@ -315,11 +315,5 @@ impl RuntimeError {
 impl Display for RuntimeError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_fmt(format_args!("{}", self.message))
-    }
-}
-
-impl Into<VetisError> for RuntimeError {
-    fn into(self) -> VetisError {
-        VetisError::Host(HostError::Runtime(self))
     }
 }

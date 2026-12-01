@@ -18,23 +18,11 @@ use serde::Deserialize;
 /// ```
 pub struct ServerConfigBuilder {
     hosts: Vec<HostConfig>,
-    logger_queue_size: usize,
     log: Option<Box<dyn LogConfig>>,
-    cache: Option<CacheConfig>,
-    workers: usize,
+    cache: Option<Box<dyn CacheConfig>>,
 }
 
 impl ServerConfigBuilder {
-    /// Set logger queue size
-    ///
-    /// # Arguments
-    ///
-    /// - `size` - The size of logger queue
-    pub fn logger_queue_size(mut self, size: usize) -> Self {
-        self.logger_queue_size = size;
-        self
-    }
-
     /// Log instance
     ///
     /// # Arguments
@@ -53,8 +41,11 @@ impl ServerConfigBuilder {
     /// # Arguments
     ///
     /// - `cache` - Cache configuration
-    pub fn cache(mut self, cache_config: CacheConfig) -> Self {
-        self.cache = Some(cache_config);
+    pub fn cache<C>(mut self, cache_config: C) -> Self
+    where
+        C: CacheConfig + 'static,
+    {
+        self.cache = Some(Box::new(cache_config));
         self
     }
 
@@ -69,37 +60,13 @@ impl ServerConfigBuilder {
         self
     }
 
-    /// Set number of workers to spawn
-    ///
-    /// # Arguments
-    ///
-    /// - `number` - The number of workers to spawn
-    pub fn workers(mut self, number: usize) -> Self {
-        self.workers = number;
-        self
-    }
-
     /// Creates the `ServerConfig` with the configured listeners.
     ///
     /// # Errors
     ///
     /// * Return an error if worker count is below 1 or logger queue size is too small.
     pub fn build(self) -> Result<ServerConfig, ConfigError> {
-        if self.workers < 1 {
-            return Err(ConfigError::server("You must have at least one worker running."));
-        }
-
-        if self.log.is_some() && self.logger_queue_size < 100 {
-            return Err(ConfigError::server("Log queue size too small"));
-        }
-
-        Ok(ServerConfig {
-            hosts: self.hosts,
-            logger_queue_size: self.logger_queue_size,
-            log: self.log,
-            cache: self.cache,
-            workers: self.workers,
-        })
+        Ok(ServerConfig { hosts: self.hosts, log: self.log, cache: self.cache })
     }
 }
 
@@ -124,14 +91,12 @@ impl ServerConfigBuilder {
 ///     Ok(())
 /// }
 /// ```
-#[derive(Deserialize, Clone)]
+#[derive(Deserialize, Default, Clone, Debug)]
 #[serde(default)]
 pub struct ServerConfig {
     hosts: Vec<HostConfig>,
-    logger_queue_size: usize,
     log: Option<Box<dyn LogConfig>>,
-    cache: Option<CacheConfig>,
-    workers: usize, // Add file rolling support alongside stdout for logging
+    cache: Option<Box<dyn CacheConfig>>,
 }
 
 impl ServerConfig {
@@ -151,13 +116,7 @@ impl ServerConfig {
     /// }
     /// ```
     pub fn builder() -> ServerConfigBuilder {
-        ServerConfigBuilder {
-            hosts: vec![],
-            logger_queue_size: 2000,
-            log: None,
-            cache: None,
-            workers: 1,
-        }
+        ServerConfigBuilder { hosts: vec![], log: None, cache: None }
     }
 
     /// Returns a reference to all configured hosts.
@@ -170,29 +129,31 @@ impl ServerConfig {
         &mut self.hosts
     }
 
-    /// Returns log
-    pub fn log(&self) -> Option<&Box<dyn LogConfig>> {
-        self.log.as_ref()
+    /// Returns log configuration if set.
+    pub fn log(&self) -> Option<&dyn LogConfig> {
+        self.log
+            .as_ref()
+            .map(|l| l.as_ref())
     }
 
-    /// Returns cache
-    pub fn cache(&self) -> Option<&CacheConfig> {
-        self.cache.as_ref()
+    /// Returns mutable log configuration if set.
+    pub fn log_mut(&mut self) -> Option<&mut dyn LogConfig> {
+        self.log
+            .as_mut()
+            .map(|l| l.as_mut() as _)
     }
 
-    /// Returns size of logger queue
-    pub fn logger_queue_size(&self) -> usize {
-        self.logger_queue_size
+    /// Returns mutable cache configuration if set.
+    pub fn cache(&self) -> Option<&dyn CacheConfig> {
+        self.cache
+            .as_ref()
+            .map(|c| c.as_ref())
     }
 
-    /// Returns number of workers
-    pub fn workers(&self) -> usize {
-        self.workers
-    }
-}
-
-impl Default for ServerConfig {
-    fn default() -> Self {
-        Self { hosts: Vec::new(), logger_queue_size: 20000, log: None, cache: None, workers: 1 }
+    /// Returns mutable cache configuration if set.
+    pub fn cache_mut(&mut self) -> Option<&mut dyn CacheConfig> {
+        self.cache
+            .as_mut()
+            .map(|c| c.as_mut() as _)
     }
 }
