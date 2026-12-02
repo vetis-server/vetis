@@ -602,9 +602,9 @@ dependencies = [
 
 [[package]]
 name = "hyper-body-utils"
-version = "0.1.18"
+version = "0.1.20"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dc562691bacb4a4dbb2255b7321d7b69a635e21403a0e8d6351ddca0790b6926"
+checksum = "4b935b6f463f6cd1e2df14243c170129fa09f9d46067e5c03cc6c40c7a0c6878"
 dependencies = [
  "async-fn-stream",
  "bytes",
