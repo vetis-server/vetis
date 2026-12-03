@@ -28,6 +28,9 @@ pub enum HookPhase {
     /// PostContent phase makes possible manage responses output,
     /// Hooks for content compression goes here.
     PostContent,
+    /// Log phase makes possible record request and responses for
+    /// auditing purposes.
+    Log,
 }
 
 /// Trait for handling different types of hooks for a host
