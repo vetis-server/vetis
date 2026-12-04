@@ -12,9 +12,9 @@ use std::fmt::Debug;
 /// The variants appear in the order they act in a request lifecycle,
 /// see description for each enum variant for more details.
 pub enum HookPhase {
-    /// PreProcess phase happens at very beggining of request lifecycle
-    /// here you can do caching
-    PreProcess,
+    /// PostRead phase happens at very beggining of request lifecycle,
+    /// right after read and parse request from incoming stream
+    PostRead,
     /// Translate phase happens before any routing, where you can change
     /// request contents to forward it to another location, for example.
     Rewrite,
