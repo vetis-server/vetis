@@ -20,7 +20,7 @@ http-body-util = { version = "0.1.5" }
 hyper = { version = "1.11.1", default-features = false }
 hyper-body-utils = { version = "0.1.18", default-features = false }
 log = "0.4.34"
-logforth-core = "0.4.0"
+logforth-core = "0.6.0"
 patricia_tree = { version = "0.10.1", default-features = false }
 rand = { version = "0.10.2", default-features = false }
 serde = "1.0.228"
