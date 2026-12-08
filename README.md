@@ -153,19 +153,19 @@ Vetis project contains several crates which are organized into the following gro
 
 #### Core and runtime ecosystem
 
-vetis, vetis-tokio, vetis-smol, vetis-compio, vetis-glommio
+[vetis](https://github.com/vetis-server/vetis), [vetis-tokio](https://github.com/vetis-server/vetis-tokio), [vetis-smol](https://github.com/vetis-server/vetis-smol), vetis-compio, vetis-glommio
 
 #### Security and traffic management
 
-vetis-auth, vetis-matchers, vetis-rev-proxy, vetis-proxy, vetis-rewrite, vetis-redir
+[vetis-auth](https://github.com/vetis-server/vetis-auth), [vetis-matchers](https://github.com/vetis-server/vetis-matchers), [vetis-rev-proxy](https://github.com/vetis-server/vetis-rev-proxy), [vetis-proxy](https://github.com/vetis-server/vetis-proxy), [vetis-rewrite](https://github.com/vetis-server/vetis-rewrite), [vetis-redir](https://github.com/vetis-server/vetis-redir)
 
 #### Observability and performance
 
-vetis-log, vetis-otel, vetis-cache, vetis-encode
+[vetis-log](https://github.com/vetis-server/vetis-log), [vetis-otel](https://github.com/vetis-server/vetis-otel), [vetis-cache](https://github.com/vetis-server/vetis-cache), [vetis-encode](https://github.com/vetis-server/vetis-encode)
 
 #### Additional networking capabilities
 
-vetis-ws, vetis-wt, vetis-dns, vetis-static, vetis-asgi, vetis-wsgi
+[vetis-ws](https://github.com/vetis-server/vetis-ws), [vetis-wt](https://github.com/vetis-server/vetis-wt), [vetis-dns](https://github.com/vetis-server/vetis-dns), [vetis-static](https://github.com/vetis-server/vetis-static), [vetis-asgi](https://github.com/vetis-server/vetis-asgi), [vetis-wsgi](https://github.com/vetis-server/vetis-wsgi)
 
 ## Benchmarks
 
