@@ -71,21 +71,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .tls(security_config)
         .root_directory("/home/rogerio/Downloads")
         .header("alt-svc", "h3=:8443")
-        .status_pages(status_pages! {
-            404 @ "404.html",
-            500 @ "500.html"
-        })
-        .bind_addresses(&[(
-            "0.0.0.0"
-                .parse()
-                .unwrap(),
+        .add_status_pages(404, "404.html")
+        .add_status_pages(500, "500.html")
+        .add_bind_addresses(
+            Ipv4Addr::UNSPECIFIED,
             8443,
-        )])
-        .build()?;
+        );
 
-    let mut localhost_host = Host::new(localhost_config).await?;
-
-    let root_path = HandlerHook::builder()
+    let root_path = HandlerHookConfig::builder()
         .matcher(PathMatcher::new(
             PathMatcherConfig::builder()
                 .add_path("/hello*")
@@ -101,8 +94,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     localhost_host.add_hook(root_path);
 
-    let health_path = HandlerHook::builder()
-        .uri("/health")
+    let health_path = HandlerHookConfig::builder()
+        .matcher(PathMatcher::new(
+            PathMatcherConfig::builder()
+                .add_path("/health*")
+                .build()?,
+        ))
         .handler(handler_fn(|_request| async move {
             let response = vetis::Response::builder()
                 .status(StatusCode::OK)
@@ -114,7 +111,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     localhost_host.add_hook(health_path);
 
     let mut server = Vetis::builder()
-        .add_host(localhost_host).await?
+        .add_host(localhost_host.build()?).await?
         .build();
 
     server.run().await?;
@@ -129,45 +126,46 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 ## Overview
 
-This repository contains the reference API for vetis, providing the basis of async runtimes implementations like vetis-tokio, vetis-smol, vetis-compio and vetis-glommio.
+Nowadays, vetis is a netwoking platform which has a very modular approach, below you can find more information about vetis architecture and its layers.
 
-## Roadmap
+### Architecture
 
-VeTiS is continuously evolving! Here's what we're working on:
+The entire vetis architecture consists of the following key components behind each runtime crate:
 
-## Subcrates
+1. Server
+2. Hosts
+3. Hooks
+4. Matchers
 
-### [vetis](https://github.com/ararog/vetis/tree/main/vetis)
+See below how thei interact with each other:
 
-The core create of http server.
+![Vetis Architecture](./vetis_architecture.jpg)
 
-### [vetis-macros](https://github.com/ararog/vetis/tree/main/vetis-macros)
+### Layers
 
-Macros for VeTiS, make easy to create small http server.
+We can see the vetis layers in the way as it is described below:
 
-### [vetis-proxy](https://github.com/ararog/vetis/tree/main/vetis-proxy)
+![Vetis Layers](./vetis_layers.png)
 
-Reverse proxy support for VeTiS.
+### Crates
 
-### [vetis-static](https://github.com/ararog/vetis/tree/main/vetis-static)
+Vetis project contains several crates which are organized into the following groups:
 
-Static files support for VeTiS.
+#### Core and runtime ecosystem
 
-### [vetis-compio](https://github.com/ararog/vetis/tree/main/vetis-compio)
+vetis, vetis-tokio, vetis-smol, vetis-compio, vetis-glommio
 
-Compio runtime for VeTiS.
+#### Security and traffic management
 
-### [vetis-glommio](https://github.com/ararog/vetis/tree/main/vetis-glommio)
+vetis-auth, vetis-matchers, vetis-rev-proxy, vetis-proxy, vetis-rewrite, vetis-redir
 
-Glommio runtime for VeTiS.
+#### Observability and performance
 
-### [vetis-smol](https://github.com/ararog/vetis/tree/main/vetis-smol)
+vetis-log, vetis-otel, vetis-cache, vetis-encode
 
-Smol runtime for VeTiS.
+#### Additional networking capabilities
 
-### [vetis-tokio](https://github.com/ararog/vetis/tree/main/vetis-tokio)
-
-Tokio runtime for VeTiS.
+vetis-ws, vetis-wt, vetis-dns, vetis-static, vetis-asgi, vetis-wsgi
 
 ## Benchmarks
 
