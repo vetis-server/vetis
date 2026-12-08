@@ -19,10 +19,7 @@ http-serde-ext = "1.0.2"
 hyper = { version = "1.13.0", default-features = false }
 hyper-body-utils = { version = "0.1.20", default-features = false }
 papaya = "0.2.5"
-proc-macro2 = { version = "1.0.107" }
-quote = { version = "1.0.47" }
 serde = "1.0.228"
-syn = { version = "3.0.10" }
 thiserror = "2.0.21"
 time = { version = "0.3.55", features = ["formatting"] }
 tracing = "0.1.44"
