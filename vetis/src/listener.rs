@@ -5,6 +5,20 @@ use std::{
     net::{IpAddr, Ipv4Addr},
 };
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+/// Define listener state
+pub enum ListenerState {
+    /// Server is starting
+    Starting,
+    /// Server is running
+    Running,
+    /// Server is going to shutdown
+    ShuttingDown,
+    #[default]
+    /// Server stopped
+    Stopped,
+}
+
 /// A trait for defining server listeners that can handle HTTP requests
 pub trait Listener {
     /// The type of host that this listener can handle
@@ -18,6 +32,9 @@ pub trait Listener {
 
     /// Returns listener config
     fn config(&self) -> &ListenerConfig;
+
+    /// Return server state
+    fn state(&self) -> &ListenerState;
 
     /// Starts the listener and begins accepting connections
     fn listen(

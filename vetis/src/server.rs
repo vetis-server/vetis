@@ -1,6 +1,20 @@
 use crate::{cache::CacheConfig, errors::ConfigError, host::HostConfig, log::LogConfig};
 use serde::Deserialize;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+/// Define server state
+pub enum ServerState {
+    /// Server is starting
+    Starting,
+    /// Server is running
+    Running,
+    /// Server is going to shutdown
+    ShuttingDown,
+    #[default]
+    /// Server stopped
+    Stopped,
+}
+
 /// Builder for creating `ServerConfig` instances.
 ///
 /// Provides a fluent API for configuring the overall server,
