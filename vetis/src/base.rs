@@ -1,4 +1,7 @@
-use crate::{VetisResult, server::ServerConfig};
+use crate::{
+    VetisCache, VetisResult,
+    server::{ServerConfig, ServerState},
+};
 use std::future::Future;
 
 /// Base trait for Vetis server
@@ -9,8 +12,12 @@ pub trait VetisServer {
     type RuntimeHost;
     /// Get server configuration
     fn config(&self) -> &ServerConfig;
-    /// Run the server
-    fn run(&mut self) -> impl Future<Output = VetisResult<()>>;
+    /// Return server cache
+    fn cache(&self) -> Option<&dyn VetisCache>;
+    /// Return mutable server cache
+    fn cache_mut(&mut self) -> Option<&mut dyn VetisCache>;
+    /// Return server state
+    fn state(&self) -> &ServerState;
     /// Start the server
     fn start(&mut self) -> impl Future<Output = VetisResult<()>>;
     /// Stop the server
