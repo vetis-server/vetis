@@ -88,7 +88,10 @@ impl ListenerConfigBuilder {
 
     /// Creates the `ListenerConfig` with the configured settings.
     pub fn build(self) -> VetisResult<ListenerConfig> {
-        Ok(ListenerConfig { port: self.port, interface: self.interface })
+        Ok(ListenerConfig {
+            port: self.port,
+            interface: self.interface,
+        })
     }
 }
 
@@ -122,13 +125,19 @@ pub struct ListenerConfig {
 
 impl Default for ListenerConfig {
     fn default() -> Self {
-        ListenerConfig { port: 80, interface: Ipv4Addr::UNSPECIFIED.into() }
+        ListenerConfig {
+            port: 80,
+            interface: Ipv4Addr::UNSPECIFIED.into(),
+        }
     }
 }
 
 impl From<u16> for ListenerConfig {
     fn from(port: u16) -> Self {
-        ListenerConfig { port, ..Default::default() }
+        ListenerConfig {
+            port,
+            ..Default::default()
+        }
     }
 }
 
@@ -140,7 +149,10 @@ impl ListenerConfig {
     /// - protocol: HTTP/1.1 (if available)
     /// - interface: "0.0.0.0"
     pub fn builder() -> ListenerConfigBuilder {
-        ListenerConfigBuilder { port: 80, interface: Ipv4Addr::UNSPECIFIED.into() }
+        ListenerConfigBuilder {
+            port: 80,
+            interface: Ipv4Addr::UNSPECIFIED.into(),
+        }
     }
 
     /// Returns port number.

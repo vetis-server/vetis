@@ -81,7 +81,9 @@ impl Request {
     ///
     /// This is used internally by the server to wrap incoming HTTP requests.
     pub fn from_parts(parts: Parts, body: HttpBody) -> Self {
-        Self { inner: http::Request::from_parts(parts, body) }
+        Self {
+            inner: http::Request::from_parts(parts, body),
+        }
     }
 
     /// Returns inner request
@@ -96,16 +98,12 @@ impl Request {
 
     /// Returns root directory.
     pub fn root_directory(&self) -> Option<&PathBuf> {
-        self.inner
-            .extensions()
-            .get::<PathBuf>()
+        self.inner.extensions().get::<PathBuf>()
     }
 
     /// Returns client ip.
     pub fn client_ip(&self) -> Option<&IpAddr> {
-        self.inner
-            .extensions()
-            .get::<IpAddr>()
+        self.inner.extensions().get::<IpAddr>()
     }
 
     /// Returns request URI.
@@ -125,8 +123,7 @@ impl Request {
 
     /// Returns request headers (mutable).
     pub fn headers_mut(&mut self) -> &mut http::HeaderMap {
-        self.inner
-            .headers_mut()
+        self.inner.headers_mut()
     }
 
     /// Returns HTTP method.
@@ -146,9 +143,7 @@ impl Request {
 
     /// Convert the request into parts.
     pub fn into_parts(self) -> (http::request::Parts, HttpBody) {
-        let (parts, body) = self
-            .inner
-            .into_parts();
+        let (parts, body) = self.inner.into_parts();
         (parts, body)
     }
 
@@ -159,9 +154,7 @@ impl Request {
             client_ip: self.client_ip(),
             method: self.method(),
             uri: self.uri(),
-            scheme: self
-                .uri()
-                .scheme_str(),
+            scheme: self.uri().scheme_str(),
             host: self.uri().host(),
             path: self.uri().path(),
             query: self.uri().query(),

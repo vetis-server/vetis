@@ -37,83 +37,37 @@ fn test_response_builder_version() {
 #[test]
 fn test_response_builder_header() {
     let response = Response::builder()
-        .header(
-            "content-type",
-            "application/json"
-                .parse()
-                .unwrap(),
-        )
-        .header(
-            "x-custom",
-            "custom-value"
-                .parse()
-                .unwrap(),
-        )
+        .header("content-type", "application/json".parse().unwrap())
+        .header("x-custom", "custom-value".parse().unwrap())
         .text("{}");
 
     let inner = response.into_inner();
     assert_eq!(
-        inner
-            .headers()
-            .get("content-type"),
-        Some(
-            &"application/json"
-                .parse()
-                .unwrap()
-        )
+        inner.headers().get("content-type"),
+        Some(&"application/json".parse().unwrap())
     );
     assert_eq!(
-        inner
-            .headers()
-            .get("x-custom"),
-        Some(
-            &"custom-value"
-                .parse()
-                .unwrap()
-        )
+        inner.headers().get("x-custom"),
+        Some(&"custom-value".parse().unwrap())
     );
 }
 
 #[test]
 fn test_response_builder_headers() {
     let mut headers = http::HeaderMap::new();
-    headers.insert(
-        "content-type",
-        "text/html"
-            .parse()
-            .unwrap(),
-    );
-    headers.insert(
-        "cache-control",
-        "no-cache"
-            .parse()
-            .unwrap(),
-    );
+    headers.insert("content-type", "text/html".parse().unwrap());
+    headers.insert("cache-control", "no-cache".parse().unwrap());
 
-    let response = Response::builder()
-        .headers(headers)
-        .text("<html></html>");
+    let response = Response::builder().headers(headers).text("<html></html>");
 
     let inner = response.into_inner();
     assert_eq!(
-        inner
-            .headers()
-            .get("content-type"),
-        Some(
-            &"text/html"
-                .parse()
-                .unwrap()
-        )
+        inner.headers().get("content-type"),
+        Some(&"text/html".parse().unwrap())
     );
     assert_eq!(
-        inner
-            .headers()
-            .get("cache-control"),
-        Some(
-            &"no-cache"
-                .parse()
-                .unwrap()
-        )
+        inner.headers().get("cache-control"),
+        Some(&"no-cache".parse().unwrap())
     );
 }
 
@@ -155,42 +109,20 @@ fn test_response_builder_chain() {
     let response = Response::builder()
         .status(StatusCode::CREATED)
         .version(http::Version::HTTP_2)
-        .header(
-            "location",
-            "/resource/123"
-                .parse()
-                .unwrap(),
-        )
-        .header(
-            "content-type",
-            "application/json"
-                .parse()
-                .unwrap(),
-        )
+        .header("location", "/resource/123".parse().unwrap())
+        .header("content-type", "application/json".parse().unwrap())
         .text(r#"{"id": 123}"#);
 
     let inner = response.into_inner();
     assert_eq!(inner.status(), StatusCode::CREATED);
     assert_eq!(inner.version(), http::Version::HTTP_2);
     assert_eq!(
-        inner
-            .headers()
-            .get("location"),
-        Some(
-            &"/resource/123"
-                .parse()
-                .unwrap()
-        )
+        inner.headers().get("location"),
+        Some(&"/resource/123".parse().unwrap())
     );
     assert_eq!(
-        inner
-            .headers()
-            .get("content-type"),
-        Some(
-            &"application/json"
-                .parse()
-                .unwrap()
-        )
+        inner.headers().get("content-type"),
+        Some(&"application/json".parse().unwrap())
     );
 }
 
@@ -206,40 +138,19 @@ fn test_response_into_inner() {
 #[test]
 fn test_response_headers_replace() {
     let response = Response::builder()
-        .header(
-            "x-old",
-            "old-value"
-                .parse()
-                .unwrap(),
-        )
+        .header("x-old", "old-value".parse().unwrap())
         .headers({
             let mut headers = http::HeaderMap::new();
-            headers.insert(
-                "x-new",
-                "new-value"
-                    .parse()
-                    .unwrap(),
-            );
+            headers.insert("x-new", "new-value".parse().unwrap());
             headers
         })
         .text("test");
 
     let inner = response.into_inner();
-    assert!(
-        inner
-            .headers()
-            .get("x-old")
-            .is_none()
-    );
+    assert!(inner.headers().get("x-old").is_none());
     assert_eq!(
-        inner
-            .headers()
-            .get("x-new"),
-        Some(
-            &"new-value"
-                .parse()
-                .unwrap()
-        )
+        inner.headers().get("x-new"),
+        Some(&"new-value".parse().unwrap())
     );
 }
 
@@ -258,9 +169,7 @@ fn test_response_multiple_status_codes() {
     ];
 
     for status in status_codes {
-        let response = Response::builder()
-            .status(status)
-            .text("test");
+        let response = Response::builder().status(status).text("test");
         let inner = response.into_inner();
         assert_eq!(inner.status(), status);
     }
@@ -269,18 +178,9 @@ fn test_response_multiple_status_codes() {
 #[test]
 fn test_status_into_response() {
     let response: Response = StatusCode::OK.into();
-    expect(
-        response
-            .inner
-            .status(),
-    )
-    .to_be(eq(StatusCode::OK));
-    expect(
-        response
-            .inner
-            .into_body(),
-    )
-    .to_have(pat!(HttpBody::Standard(value) if value.is_end_stream()));
+    expect(response.inner.status()).to_be(eq(StatusCode::OK));
+    expect(response.inner.into_body())
+        .to_have(pat!(HttpBody::Standard(value) if value.is_end_stream()));
 }
 
 #[test]
@@ -293,13 +193,5 @@ fn test_response_as_ref() {
     let res_ref = response.as_ref();
     let header = http::header::ACCEPT;
     expect(res_ref.status).to_be(eq(StatusCode::OK));
-    expect(
-        res_ref
-            .headers
-            .get(header)
-            .unwrap()
-            .to_str()
-            .unwrap(),
-    )
-    .to_be(eq("text/html"));
+    expect(res_ref.headers.get(header).unwrap().to_str().unwrap()).to_be(eq("text/html"));
 }

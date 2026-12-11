@@ -1,7 +1,64 @@
+extends:
+  - '@commitlint/config-conventional'
+
 rules:
-  description-empty: # Description shouldn't be empty
-    level: warning
-  subject-empty: # Subject line should exist
-    level: error
-  type-empty: # Type must not be empty
-    level: error
+  # Enforce standard Conventional Commits types
+  type-enum:
+    - 2
+    - always
+    - - feat      # New feature (triggers minor bump)
+      - fix       # Bug fix (triggers patch bump)
+      - perf      # Performance improvement (triggers patch bump)
+      - refactor  # Code change that neither fixes a bug nor adds a feature
+      - docs      # Documentation only changes
+      - test      # Adding or correcting tests
+      - build     # Changes affecting build system or external dependencies
+      - ci        # Changes to CI configuration files and scripts
+      - chore     # Other changes that don't modify src or test files
+      - style     # Formatting, missing semi-colons, whitespace, etc.
+      - revert    # Reverts a previous commit
+
+  # Enforce lowercase for type and scope (e.g., feat(api): ...)
+  type-case:
+    - 2
+    - always
+    - lower-case
+  scope-case:
+    - 2
+    - always
+    - lower-case
+
+  # Allow any case in the subject (useful for acronyms, crate/package names, or proper nouns)
+  subject-case:
+    - 0
+
+  # Prevent trailing periods on commit titles
+  subject-full-stop:
+    - 2
+    - never
+    - '.'
+
+  # Keep header readable in git log and GitHub UI (bumped slightly from 72 to 100 for scoped commits)
+  header-max-length:
+    - 2
+    - always
+    - 100
+
+  # Require a blank line between header, body, and footer
+  body-leading-blank:
+    - 2
+    - always
+  footer-leading-blank:
+    - 2
+    - always
+
+  # Allow long lines in the body (useful for URLs, error logs, or Dependabot release notes)
+  body-max-line-length:
+    - 0
+  footer-max-line-length:
+    - 0
+
+# Ignore automated dependency and merge commits
+ignores:
+  - '^(Merge|Revert) '
+  - '^chore\(deps(-dev)?\):'

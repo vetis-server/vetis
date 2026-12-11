@@ -11,7 +11,7 @@ license = "MIT OR Apache-2.0"
 rust-version = "1.86.0"
 
 [workspace.dependencies]
-caramelo = "0.1.5"
+caramelo = "0.1.6"
 cel = "0.16.0"
 compact_str = { version = "0.10.0", features = ["serde", "smallvec"] }
 http = "1.5.0"

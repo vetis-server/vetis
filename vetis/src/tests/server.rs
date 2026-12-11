@@ -7,12 +7,7 @@ fn test_add_host_to_server_config() {
         .add_host(HostConfig::default())
         .build()
         .unwrap();
-    expect(
-        server_config
-            .hosts()
-            .len(),
-    )
-    .to_be(eq(1));
+    expect(server_config.hosts().len()).to_be(eq(1));
 }
 
 #[test]
@@ -21,10 +16,5 @@ fn test_has_hosts_configured() {
         .add_host(HostConfig::default())
         .build()
         .unwrap();
-    expect(
-        server_config
-            .hosts()
-            .len(),
-    )
-    .to_be(eq(1));
+    expect(server_config.hosts().len()).to_be(eq(1));
 }

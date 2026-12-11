@@ -128,11 +128,15 @@ impl TlsConfigBuilder {
     /// * `Result<TlsConfig, VetisError>` - The `TlsConfig` with the configured settings.
     pub fn build(self) -> VetisResult<TlsConfig> {
         let Some(cert_file) = self.cert_file else {
-            return Err(VetisError::config(ConfigError::tls("Missing certificate file")));
+            return Err(VetisError::config(ConfigError::tls(
+                "Missing certificate file",
+            )));
         };
 
         let Some(key_file) = self.key_file else {
-            return Err(VetisError::config(ConfigError::tls("Missing certificate key file")));
+            return Err(VetisError::config(ConfigError::tls(
+                "Missing certificate key file",
+            )));
         };
 
         Ok(TlsConfig {

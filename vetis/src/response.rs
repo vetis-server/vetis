@@ -46,9 +46,7 @@ pub struct ResponseBuilder {
 impl ResponseBuilder {
     /// Sets the HTTP status code for the response.
     pub fn status(mut self, status: http::StatusCode) -> Self {
-        *self
-            .inner
-            .status_mut() = status;
+        *self.inner.status_mut() = status;
         self
     }
 
@@ -56,9 +54,7 @@ impl ResponseBuilder {
     ///
     /// By default, responses use HTTP/1.1.
     pub fn version(mut self, version: http::Version) -> Self {
-        *self
-            .inner
-            .version_mut() = version;
+        *self.inner.version_mut() = version;
         self
     }
 
@@ -67,25 +63,19 @@ impl ResponseBuilder {
     where
         K: http::header::IntoHeaderName,
     {
-        self.inner
-            .headers_mut()
-            .append(key, value);
+        self.inner.headers_mut().append(key, value);
         self
     }
 
     /// Sets the headers for the response.
     pub fn headers(mut self, headers: HeaderMap) -> Self {
-        *self
-            .inner
-            .headers_mut() = headers;
+        *self.inner.headers_mut() = headers;
         self
     }
 
     /// Sets an empty body and creates the final `Response`.
     pub fn empty(mut self) -> Response {
-        *self
-            .inner
-            .body_mut() = HttpBody::empty();
+        *self.inner.body_mut() = HttpBody::empty();
         self.build()
     }
 
@@ -95,9 +85,7 @@ impl ResponseBuilder {
     ///
     /// * `text` - The response body as a text slice
     pub fn text(mut self, text: &str) -> Response {
-        *self
-            .inner
-            .body_mut() = HttpBody::text(text);
+        *self.inner.body_mut() = HttpBody::text(text);
         self.build()
     }
 
@@ -107,9 +95,7 @@ impl ResponseBuilder {
     ///
     /// * `bytes` - The response body as a `Bytes`
     pub fn bytes(mut self, bytes: &[u8]) -> Response {
-        *self
-            .inner
-            .body_mut() = HttpBody::bytes(bytes);
+        *self.inner.body_mut() = HttpBody::bytes(bytes);
         self.build()
     }
 
@@ -119,9 +105,7 @@ impl ResponseBuilder {
     ///
     /// * `body` - The response body as a `VetisBody`
     pub fn body(mut self, body: HttpBody) -> Response {
-        *self
-            .inner
-            .body_mut() = body;
+        *self.inner.body_mut() = body;
         self.build()
     }
 
@@ -167,7 +151,9 @@ impl Response {
     ///
     /// * `ResponseBuilder` - A response builder
     pub fn builder() -> ResponseBuilder {
-        ResponseBuilder { inner: http::Response::new(HttpBody::empty()) }
+        ResponseBuilder {
+            inner: http::Response::new(HttpBody::empty()),
+        }
     }
 
     /// Converts the response into the underlying `http::Response`.
@@ -188,14 +174,15 @@ impl Response {
     ///
     /// * `ResponseRef<'a>` - Response reference
     pub fn as_ref<'a>(&'a self) -> ResponseRef<'a> {
-        ResponseRef { status: self.inner.status(), headers: self.inner.headers() }
+        ResponseRef {
+            status: self.inner.status(),
+            headers: self.inner.headers(),
+        }
     }
 }
 
 impl From<StatusCode> for Response {
     fn from(value: StatusCode) -> Self {
-        Response::builder()
-            .status(value)
-            .empty()
+        Response::builder().status(value).empty()
     }
 }
