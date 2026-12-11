@@ -1,124 +1,123 @@
 # VeTiS
 
-**VeTiS** is a lightweight yet powerful web server that brings simplicity and performance together. Designed with Rust's safety guarantees
-in mind, it delivers HTTP/1, HTTP/2, and HTTP/3 support with a clean, intuitive API that makes building web services a breeze.
+> VeTiS is a lightweight, modular Rust HTTP server for building standalone servers and embedding HTTP services in Rust applications. It provides HTTP/1.1, HTTP/2, and HTTP/3 support and separates the core server API from async runtime implementations and optional traffic, security, caching, and protocol modules.
 
-## History
+VeTiS is built on `hyper`. The repository also describes itself as a networking platform with a modular architecture built around servers, hosts, hooks, and matchers.
 
-VeTiS started as a component of deboa-tests, a private crate used by deboa http client for integration testing purposes, as it got more features, like HTTP1/2 and 3 support, alongside TLS, I realized project could be reused somehow.
+## Documentation
 
-So with reusability in mind, I started EasyHttpMock, a project which aims to be a quick and easy way to start a mock server for integration purposes, it didn't took too much to realized this internal http server used by EasyHttpMock could be reused for other purposes than simply be a mock server.
+- [Project overview](https://vetis-server.github.io/vetis/): Features, architecture, crate groups, benchmarks, and project information.
+- [VeTiS core](https://vetis-server.github.io/vetis/vetis.html): Core server concepts, listener configuration, hosts, hooks, TLS, examples, and API link.
+- [Tokio runtime](https://vetis-server.github.io/vetis/vetis-tokio.html): Tokio integration, dependencies, listener setup, and server usage.
+- [Smol runtime](https://vetis-server.github.io/vetis/vetis-smol.html): Smol integration and server usage.
+- [Compio runtime](https://vetis-server.github.io/vetis/vetis-compio.html): Compio integration and server usage.
+- [Glommio runtime](https://vetis-server.github.io/vetis/vetis-glommio.html): Glommio integration and server usage.
+- [Macros](https://vetis-server.github.io/vetis/vetis-macros.html): `http!` and status-page macros.
+- [Benchmarks](https://vetis-server.github.io/vetis/benchmarks.html): Benchmark setup and recorded performance results.
+- [Contributing](https://vetis-server.github.io/vetis/CONTRIBUTING.html): Bug reports, enhancement proposals, pull-request workflow, and Rust style.
+- [Code of Conduct](https://vetis-server.github.io/vetis/CODE_OF_CONDUCT.html): Project community standards.
 
-That's why VeTiS came to reality, by taking advantage of what I started on deboa-tests for testing purposes, it turned into a complete http server project, the goal is make it very flexible, while keeping it small and fast.
+## Architecture
+
+The main building blocks are:
+
+- **Server**: owns runtime/listener configuration and starts, runs, and stops the HTTP service.
+- **Hosts**: bind a hostname, bind addresses, TLS settings, root directory, headers, status pages, and hooks to a service.
+- **Hooks**: handle or transform requests and responses. Built-in and extension crates provide handler, static-file, proxy, redirect, rewrite, and other hook types.
+- **Matchers**: select hooks by request properties such as path.
+- **Listeners**: configure the network interface, port, and HTTP protocol version.
+
+Runtime crates provide the async server implementation and host types. Add the core `vetis` crate plus exactly the runtime integration needed by the application.
 
 ## Installation
 
+The versions below are the versions documented by the `modules_support` branch:
+
 ```toml
 [dependencies]
-vetis = { version = "0.1.4-beta.7" }
-vetis-smol = { version = "0.1.0-beta.2", features = ["http2", "rust-tls"] }
+# Core API
+vetis = { version = "0.1.4-beta.23" }
+
+# Choose at least one runtime implementation
+vetis-tokio = { version = "0.1.0-beta.12", features = ["http2", "rust-tls"] }
+# vetis-smol = { version = "0.1.0-beta.12", features = ["http2", "rust-tls"] }
+# vetis-compio = { version = "0.1.1-beta.7", features = ["http2", "rust-tls"] }
+# vetis-glommio = { version = "0.1.1-beta.7", features = ["http2", "rust-tls"] }
 ```
 
-## Quickstart
+Feature names are runtime/package specific. Refer to the selected runtime page and its `docs.rs` API before copying an example, because beta APIs and imports can differ between releases.
 
-```rust
-use http::Version;
-use hyper::StatusCode;
-use macro_rules_attribute::apply;
-use smol_macros::main;
-use vetis::{
-    listener::ListenerConfig,
-    security::SecurityConfig,
-    server::{ServerConfig},
-    host::{handler_fn, HostConfig},
-};
-use vetis_smol::{
-    host::{path::HandlerHook, Host},
-    Vetis,
-};
+## Core API Concepts
 
-pub(crate) const CA_CERT: &[u8] = include_bytes!("../../certs/ca.der");
-pub(crate) const SERVER_CERT: &[u8] = include_bytes!("../../certs/server.der");
-pub(crate) const SERVER_KEY: &[u8] = include_bytes!("../../certs/server.key.der");
+Typical setup follows this order:
 
-#[apply(main!)]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    env_logger::Builder::from_env(env_logger::Env::default().filter_or("RUST_LOG", "error")).init();
+1. Create a listener with `ListenerConfig`, including protocol version, interface, and port.
+2. Create server configuration with `ServerConfig`.
+3. Optionally create TLS configuration with `TlsConfig` and attach it to a host.
+4. Create a host with `HostConfig`, including hostname, bind addresses, root directory, and optional headers or status pages.
+5. Add matcher-backed `HandlerHook` instances or hooks from extension crates.
+6. Build the runtime server, add the host, run it, and stop it when complete.
 
-    let https = ListenerConfig::builder()
-        .port(8443)
-        .protocol_version(Version::HTTP_2)
-        .interface("0.0.0.0")
-        .build()?;
+Responses are built through `vetis::Response`. A handler receives an HTTP request and returns a response future, commonly started with `handler_fn`.
 
-    let config = ServerConfig::builder()
-        .add_listener(https)
-        .build()?;
+## Runtime Crates
 
-    let security_config = SecurityConfig::builder()
-        .ca_cert_from_bytes(CA_CERT.to_vec())
-        .cert_from_bytes(SERVER_CERT.to_vec())
-        .key_from_bytes(SERVER_KEY.to_vec())
-        .build()?;
+- [vetis-tokio](https://github.com/vetis-server/vetis-tokio): Tokio async runtime support.
+- [vetis-smol](https://github.com/vetis-server/vetis-smol): Smol async runtime support.
+- [vetis-compio](https://github.com/vetis-server/vetis-compio): Compio async runtime support.
+- [vetis-glommio](https://github.com/vetis-server/vetis-glommio): Glommio async runtime support.
+- [vetis-macros](https://docs.rs/vetis-macros): Procedural macros for HTTP server and status-page declarations.
+- [vetis-matchers](https://github.com/vetis-server/vetis-matchers): Request matching configuration, including path matchers.
 
-    let localhost_config = HostConfig::builder()
-        .hostname("localhost")
-        .port(8443)
-        .security(security_config)
-        .root_directory("/home/rogerio/Downloads")
-        .build()?;
+## Core and Extension Modules
 
-    let mut localhost_host = Host::new(localhost_config);
+The project is split into focused crates. Documentation pages for modules that are still awaiting detail are marked as work-in-progress where applicable:
 
-    let root_path = HandlerHook::builder()
-        .uri("/hello")
-        .handler(handler_fn(|request| async move {
-            let response = vetis::Response::builder()
-                .status(StatusCode::OK)
-                .text("Hello from localhost");
-            Ok(response)
-        }))
-        .build()?;
+- [Authentication](https://vetis-server.github.io/vetis/vetis-auth.html): Authentication support.
+- [Caching](https://vetis-server.github.io/vetis/vetis-cache.html): Response and file caching support.
+- [Encoding](https://vetis-server.github.io/vetis/vetis-encode.html): Content encoding support.
+- [FastCGI](https://vetis-server.github.io/vetis/vetis-fcgi.html): FastCGI integration.
+- [Flash](https://vetis-server.github.io/vetis/vetis-flash.html): Flash configuration support.
+- [Logging](https://vetis-server.github.io/vetis/vetis-log.html): Server logging support.
+- [Proxy](https://vetis-server.github.io/vetis/vetis-proxy.html): Forward proxy support.
+- [Redirect](https://vetis-server.github.io/vetis/vetis-redir.html): HTTP redirect support.
+- [Reverse proxy](https://vetis-server.github.io/vetis/vetis-rev-proxy.html): Reverse proxy support.
+- [Rewrite](https://vetis-server.github.io/vetis/vetis-rewrite.html): Request and response rewrite support.
+- [WebSockets](https://vetis-server.github.io/vetis/vetis-ws.html): WebSocket support.
+- [WebTransport](https://github.com/vetis-server/vetis/blob/modules_support/docs/vetis-wt,md): WebTransport documentation entry; the filename currently contains a comma.
+- [ASGI](https://vetis-server.github.io/vetis/vetis-asgi.html): Python ASGI application support.
+- [WSGI](https://vetis-server.github.io/vetis/vetis-wsgi.html): Python WSGI application support.
+- [WASM](https://vetis-server.github.io/vetis/vetis-wasm.html): WebAssembly-related support.
 
-    localhost_host.add_hook(root_path);
+Additional ecosystem modules named in the project overview include [vetis-otel](https://github.com/vetis-server/vetis-otel), [vetis-static](https://github.com/vetis-server/vetis-static), [vetis-dns](https://github.com/vetis-server/vetis-dns), and [vetis-cache](https://github.com/vetis-server/vetis-cache). Availability and beta API details should be confirmed in the corresponding crate or repository.
 
-    let health_path = HandlerHook::builder()
-        .uri("/health")
-        .handler(handler_fn(|request| async move {
-            let response = vetis::Response::builder()
-                .status(StatusCode::OK)
-                .text("Health check");
-            Ok(response)
-        }))
-        .build()?;
+## Configuration Schemas
 
-    localhost_host.add_hook(health_path);
+The branch includes JSON Schema-compatible YAML definitions for selected configuration areas:
 
-    let mut server = Vetis::new(config);
-    server
-        .add_host(localhost_host)
-        .await;
+- [VeTiS server](https://github.com/vetis-server/vetis/blob/modules_support/docs/other/config/schemas/vetis.yaml)
+- [Flash](https://github.com/vetis-server/vetis/blob/modules_support/docs/other/config/schemas/vetis-flash.yaml)
+- [Logging](https://github.com/vetis-server/vetis/blob/modules_support/docs/other/config/schemas/vetis-log.yaml)
+- [OpenTelemetry](https://github.com/vetis-server/vetis/blob/modules_support/docs/other/config/schemas/vetis-otel.yaml)
+- [Proxy](https://github.com/vetis-server/vetis/blob/modules_support/docs/other/config/schemas/vetis-proxy.yaml)
+- [Reverse proxy](https://github.com/vetis-server/vetis/blob/modules_support/docs/other/config/schemas/vetis-rev-proxy.yaml)
+- [Static files](https://github.com/vetis-server/vetis/blob/modules_support/docs/other/config/schemas/vetis-static.yaml)
 
-    server.run().await?;
+## API References
 
-    server
-        .stop()
-        .await?;
+- [docs.rs/vetis](https://docs.rs/vetis)
+- [docs.rs/vetis-tokio](https://docs.rs/vetis-tokio)
+- [docs.rs/vetis-smol](https://docs.rs/vetis-smol)
+- [docs.rs/vetis-compio](https://docs.rs/vetis-compio)
+- [docs.rs/vetis-glommio](https://docs.rs/vetis-glommio)
+- [docs.rs/vetis-macros](https://docs.rs/vetis-macros)
+- [docs.rs/vetis-matchers](https://docs.rs/vetis-matchers)
 
-    Ok(())
-}
-```
+## Project Links
 
-## Features
-
-- **Minimalist Design**: Focus on what matters - serving HTTP requests efficiently
-- **Flexible Runtime**: Choose between Tokio or Smol async runtimes
-- **Protocol Support**: Full HTTP/1, HTTP/2, and HTTP/3 implementation
-- **Secure by Default**: Built-in TLS support with modern cryptography
-- **Zero-Cost Abstractions**: Leverage Rust's performance without overhead
-- **Language Support**: Support for Python (WSGI/ASGI), PHP (SAPI), and RSGI applications
-- **Feature-Gated**: Include only what you need for optimal binary size
-
-## Blog Posts
-
-- Coming soon
+- [GitHub repository](https://github.com/vetis-server/vetis)
+- [Issue tracker](https://github.com/vetis-server/vetis/issues)
+- [Documentation site](https://vetis-server.github.io/vetis/)
+- [crates.io: vetis](https://crates.io/crates/vetis)
+- [MIT License](https://github.com/vetis-server/vetis/blob/modules_support/docs/LICENSE-MIT.md)
+- [Apache License 2.0](https://github.com/vetis-server/vetis/blob/modules_support/docs/LICENSE-APACHE.md)
