@@ -5,25 +5,15 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 #[test]
 fn test_listener_config_builder_default() {
     let builder = ListenerConfig::builder();
-    let config = builder
-        .build()
-        .unwrap();
+    let config = builder.build().unwrap();
 
     assert_eq!(config.port(), 80);
-    assert_eq!(
-        config.interface(),
-        &"0.0.0.0"
-            .parse::<Ipv4Addr>()
-            .unwrap()
-    );
+    assert_eq!(config.interface(), &"0.0.0.0".parse::<Ipv4Addr>().unwrap());
 }
 
 #[test]
 fn test_listener_config_builder_with_port() {
-    let config = ListenerConfig::builder()
-        .port(8080)
-        .build()
-        .unwrap();
+    let config = ListenerConfig::builder().port(8080).build().unwrap();
 
     assert_eq!(config.port(), 8080);
 }
@@ -52,10 +42,7 @@ fn test_listener_config_builder_chain() {
 
 #[test]
 fn test_listener_config_port_getter() {
-    let config = ListenerConfig::builder()
-        .port(9090)
-        .build()
-        .unwrap();
+    let config = ListenerConfig::builder().port(9090).build().unwrap();
 
     assert_eq!(config.port(), 9090);
 }
@@ -75,10 +62,7 @@ fn test_listener_config_multiple_ports() {
     let ports = [80, 8080, 8443, 3000, 5000];
 
     for port in ports {
-        let config = ListenerConfig::builder()
-            .port(port)
-            .build()
-            .unwrap();
+        let config = ListenerConfig::builder().port(port).build().unwrap();
 
         assert_eq!(config.port(), port);
     }
@@ -118,20 +102,14 @@ fn test_listener_config_builder_preserves_settings() {
 
 #[test]
 fn test_listener_config_max_port() {
-    let config = ListenerConfig::builder()
-        .port(65535)
-        .build()
-        .unwrap();
+    let config = ListenerConfig::builder().port(65535).build().unwrap();
 
     assert_eq!(config.port(), 65535);
 }
 
 #[test]
 fn test_listener_config_min_port() {
-    let config = ListenerConfig::builder()
-        .port(1)
-        .build()
-        .unwrap();
+    let config = ListenerConfig::builder().port(1).build().unwrap();
 
     assert_eq!(config.port(), 1);
 }
@@ -156,52 +134,12 @@ fn test_from_str_to_alpn() {
 
 #[test]
 fn test_from_alpn_to_bytes() {
-    expect(
-        b"http/1.1"
-            .to_vec()
-            .into(),
-    )
-    .to_be(eq(Alpn::Http11));
-    expect(
-        b"h2"
-            .to_vec()
-            .into(),
-    )
-    .to_be(eq(Alpn::H2));
-    expect(
-        b"h2c"
-            .to_vec()
-            .into(),
-    )
-    .to_be(eq(Alpn::H2c));
-    expect(
-        b"h3"
-            .to_vec()
-            .into(),
-    )
-    .to_be(eq(Alpn::H3));
-    expect(
-        b"dot"
-            .to_vec()
-            .into(),
-    )
-    .to_be(eq(Alpn::Dot));
-    expect(
-        b"doq"
-            .to_vec()
-            .into(),
-    )
-    .to_be(eq(Alpn::Doq));
-    expect(
-        b"doh"
-            .to_vec()
-            .into(),
-    )
-    .to_be(eq(Alpn::Doh));
-    expect(
-        b"acme-tls/1"
-            .to_vec()
-            .into(),
-    )
-    .to_be(eq(Alpn::AcmeTls1));
+    expect(b"http/1.1".to_vec().into()).to_be(eq(Alpn::Http11));
+    expect(b"h2".to_vec().into()).to_be(eq(Alpn::H2));
+    expect(b"h2c".to_vec().into()).to_be(eq(Alpn::H2c));
+    expect(b"h3".to_vec().into()).to_be(eq(Alpn::H3));
+    expect(b"dot".to_vec().into()).to_be(eq(Alpn::Dot));
+    expect(b"doq".to_vec().into()).to_be(eq(Alpn::Doq));
+    expect(b"doh".to_vec().into()).to_be(eq(Alpn::Doh));
+    expect(b"acme-tls/1".to_vec().into()).to_be(eq(Alpn::AcmeTls1));
 }

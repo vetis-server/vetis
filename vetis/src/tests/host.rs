@@ -26,16 +26,8 @@ fn test_host_config_build_success() {
 
     assert_eq!(config.hostname(), "example.com");
     assert_eq!(config.root_directory(), Some(&root_dir.clone()));
-    assert!(
-        config
-            .default_headers()
-            .is_none()
-    );
-    assert!(
-        config
-            .status_pages()
-            .is_none()
-    );
+    assert!(config.default_headers().is_none());
+    assert!(config.status_pages().is_none());
 
     fs::remove_dir_all(&root_dir).unwrap();
 }
@@ -64,14 +56,8 @@ fn test_host_config_build_with_header() {
         .build()
         .unwrap();
 
-    assert!(
-        config
-            .default_headers()
-            .is_some()
-    );
-    let headers = config
-        .default_headers()
-        .unwrap();
+    assert!(config.default_headers().is_some());
+    let headers = config.default_headers().unwrap();
     assert_eq!(headers.len(), 1);
     assert_eq!(headers[0], ("X-Custom".into(), "value".into()));
 }
@@ -85,14 +71,8 @@ fn test_host_config_build_with_multiple_headers() {
         .build()
         .unwrap();
 
-    assert!(
-        config
-            .default_headers()
-            .is_some()
-    );
-    let headers = config
-        .default_headers()
-        .unwrap();
+    assert!(config.default_headers().is_some());
+    let headers = config.default_headers().unwrap();
     assert_eq!(headers.len(), 2);
     assert_eq!(headers[0], ("X-Custom-1".into(), "value1".into()));
     assert_eq!(headers[1], ("X-Custom-2".into(), "value2".into()));
@@ -106,10 +86,7 @@ fn test_host_config_build_with_security() -> VetisTestResult<()> {
         .build()
         .unwrap();
 
-    let host = HostConfig::builder()
-        .tls(security.clone())
-        .build()
-        .unwrap();
+    let host = HostConfig::builder().tls(security.clone()).build().unwrap();
 
     let host_security = host.tls().unwrap();
 
@@ -133,14 +110,8 @@ fn test_host_config_build_with_status_pages() {
         .build()
         .unwrap();
 
-    assert!(
-        config
-            .status_pages()
-            .is_some()
-    );
-    let pages = config
-        .status_pages()
-        .unwrap();
+    assert!(config.status_pages().is_some());
+    let pages = config.status_pages().unwrap();
     assert_eq!(pages.len(), 2);
     assert_eq!(pages.get(&404), Some(&"404.html".into()));
     assert_eq!(pages.get(&500), Some(&"500.html".into()));
@@ -171,25 +142,15 @@ fn test_host_config_build_full() {
 
     assert_eq!(config.hostname(), "example.com");
     assert_eq!(config.root_directory(), Some(&root_dir.clone()));
-    assert!(
-        config
-            .default_headers()
-            .is_some()
-    );
-    assert!(
-        config
-            .status_pages()
-            .is_some()
-    );
+    assert!(config.default_headers().is_some());
+    assert!(config.status_pages().is_some());
 
     fs::remove_dir_all(&root_dir).unwrap();
 }
 
 #[test]
 fn test_host_config_build_missing_hostname() {
-    let result = HostConfig::builder()
-        .hostname("")
-        .build();
+    let result = HostConfig::builder().hostname("").build();
 
     assert!(result.is_err());
     match &result {
@@ -202,9 +163,7 @@ fn test_host_config_build_missing_hostname() {
 
 #[test]
 fn test_host_config_build_missing_root_directory() {
-    let result = HostConfig::builder()
-        .hostname("example.com")
-        .build();
+    let result = HostConfig::builder().hostname("example.com").build();
 
     assert!(result.is_ok());
 }
@@ -257,11 +216,7 @@ fn test_host_config_default_headers_getter_none() {
         .build()
         .unwrap();
 
-    assert!(
-        config
-            .default_headers()
-            .is_none()
-    );
+    assert!(config.default_headers().is_none());
 }
 
 #[test]
@@ -272,11 +227,7 @@ fn test_host_config_default_headers_getter_some() {
         .build()
         .unwrap();
 
-    assert!(
-        config
-            .default_headers()
-            .is_some()
-    );
+    assert!(config.default_headers().is_some());
 }
 
 #[test]
@@ -286,11 +237,7 @@ fn test_host_config_status_pages_getter_none() {
         .build()
         .unwrap();
 
-    assert!(
-        config
-            .status_pages()
-            .is_none()
-    );
+    assert!(config.status_pages().is_none());
 }
 
 #[test]
@@ -306,11 +253,7 @@ fn test_host_config_status_pages_getter_some() {
         .build()
         .unwrap();
 
-    assert!(
-        config
-            .status_pages()
-            .is_some()
-    );
+    assert!(config.status_pages().is_some());
 
     fs::remove_dir_all(&root_dir).unwrap();
 }
@@ -322,18 +265,12 @@ fn test_host_config_paths_getter_none() {
         .build()
         .unwrap();
 
-    assert!(
-        config
-            .hooks()
-            .is_none()
-    );
+    assert!(config.hooks().is_none());
 }
 
 #[test]
 fn test_host_config_builder_default_hostname() {
-    let config = HostConfig::builder()
-        .build()
-        .unwrap();
+    let config = HostConfig::builder().build().unwrap();
 
     assert_eq!(config.hostname(), "localhost");
 }
@@ -368,16 +305,8 @@ fn test_host_config_builder_chain() {
 
     expect(config.hostname()).to_be(eq("example.com"));
     assert_eq!(config.root_directory(), Some(&root_dir));
-    assert!(
-        config
-            .default_headers()
-            .is_some()
-    );
-    assert!(
-        config
-            .status_pages()
-            .is_some()
-    );
+    assert!(config.default_headers().is_some());
+    assert!(config.status_pages().is_some());
 }
 
 #[test]
@@ -398,10 +327,7 @@ fn test_hostname_rootdir_into_hostconfig() {
     expected = "Config(Host(\"HSTS is enabled, but there's no TLS configuration set, please configure TLS.\"))"
 )]
 fn test_host_config_enable_flags() {
-    let config = HostConfig::builder()
-        .enable_hsts(true)
-        .build()
-        .unwrap();
+    let config = HostConfig::builder().enable_hsts(true).build().unwrap();
 
     expect(config.enable_hsts()).to_be(truthy());
 }

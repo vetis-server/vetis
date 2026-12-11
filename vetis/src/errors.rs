@@ -307,8 +307,7 @@ impl RuntimeError {
 
     /// Return response headers
     pub fn headers(&self) -> Option<&HeaderMap> {
-        self.headers
-            .as_ref()
+        self.headers.as_ref()
     }
 }
 

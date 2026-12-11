@@ -317,12 +317,8 @@ impl HostConfigBuilder {
     /// bind to a private interface and port 443 preferebly.
     pub fn add_bind_address(mut self, ip: impl Into<IpAddr>, port: u16) -> Self {
         let address = (ip.into(), port);
-        if !self
-            .bind_addresses
-            .contains(&address)
-        {
-            self.bind_addresses
-                .push(address);
+        if !self.bind_addresses.contains(&address) {
+            self.bind_addresses.push(address);
         }
         self
     }
@@ -333,12 +329,8 @@ impl HostConfigBuilder {
     ///
     /// * `proto` - Protocol version
     pub fn add_proto(mut self, proto: Version) -> Self {
-        if !self
-            .protos
-            .contains(&proto)
-        {
-            self.protos
-                .push(proto);
+        if !self.protos.contains(&proto) {
+            self.protos.push(proto);
         }
         self
     }
@@ -376,26 +368,19 @@ impl HostConfigBuilder {
     ///
     /// Returns an error if the hostname is empty.
     pub fn build(self) -> VetisResult<HostConfig> {
-        if self
-            .hostname
-            .is_empty()
-        {
+        if self.hostname.is_empty() {
             return Err(VetisError::config(ConfigError::host("Missing hostname")));
         }
 
         if let Some(root_dir) = &self.root_directory {
             if !root_dir.exists() {
-                return Err(VetisError::config(ConfigError::host(compact_str::format_compact!(
-                    "root_directory does not exist: {:?}",
-                    root_dir
-                ))));
+                return Err(VetisError::config(ConfigError::host(
+                    compact_str::format_compact!("root_directory does not exist: {:?}", root_dir),
+                )));
             }
         }
 
-        if self
-            .bind_addresses
-            .is_empty()
-        {
+        if self.bind_addresses.is_empty() {
             return Err(VetisError::config(ConfigError::host(
                 "You must bind this host to an ip and port.",
             )));
@@ -419,57 +404,35 @@ impl HostConfigBuilder {
         if let Some(root_dir) = &self.root_directory
             && let Some(tls_config) = &self.tls
         {
-            let cert_path = if tls_config
-                .cert_file()
-                .is_relative()
-            {
-                PathBuf::from_iter([
-                    root_dir.to_path_buf(),
-                    tls_config
-                        .cert_file()
-                        .to_path_buf(),
-                ])
+            let cert_path = if tls_config.cert_file().is_relative() {
+                PathBuf::from_iter([root_dir.to_path_buf(), tls_config.cert_file().to_path_buf()])
             } else {
-                tls_config
-                    .cert_file()
-                    .to_path_buf()
+                tls_config.cert_file().to_path_buf()
             };
 
             if !cert_path.exists() {
-                return Err(VetisError::config(ConfigError::tls("Certificate not found!")));
+                return Err(VetisError::config(ConfigError::tls(
+                    "Certificate not found!",
+                )));
             }
 
-            let key_path = if tls_config
-                .key_file()
-                .is_relative()
-            {
-                PathBuf::from_iter([
-                    root_dir.to_path_buf(),
-                    tls_config
-                        .key_file()
-                        .to_path_buf(),
-                ])
+            let key_path = if tls_config.key_file().is_relative() {
+                PathBuf::from_iter([root_dir.to_path_buf(), tls_config.key_file().to_path_buf()])
             } else {
-                tls_config
-                    .key_file()
-                    .to_path_buf()
+                tls_config.key_file().to_path_buf()
             };
 
             if !key_path.exists() {
                 return Err(VetisError::config(ConfigError::tls("Key not found!")));
             }
         } else if let Some(tls_config) = &self.tls {
-            if !tls_config
-                .cert_file()
-                .exists()
-            {
-                return Err(VetisError::config(ConfigError::tls("Certificate not found!")));
+            if !tls_config.cert_file().exists() {
+                return Err(VetisError::config(ConfigError::tls(
+                    "Certificate not found!",
+                )));
             }
 
-            if !tls_config
-                .key_file()
-                .exists()
-            {
+            if !tls_config.key_file().exists() {
                 return Err(VetisError::config(ConfigError::tls("Key not found!")));
             }
         }
@@ -480,15 +443,10 @@ impl HostConfigBuilder {
             protos: self.protos,
             allow_unsafe_conn: self.allow_unsafe_conn,
             max_request_size: self.max_request_size,
-            default_headers: self
-                .default_headers
-                .map(|val| val.into_boxed_slice()),
+            default_headers: self.default_headers.map(|val| val.into_boxed_slice()),
             status_pages: self.status_pages,
             enable_hsts: self.enable_hsts,
-            bind_addresses: self
-                .bind_addresses
-                .as_slice()
-                .into(),
+            bind_addresses: self.bind_addresses.as_slice().into(),
             cache: self.cache,
             tls: self.tls,
             log: self.log,
@@ -576,8 +534,7 @@ impl HostConfig {
     ///
     /// * `&str` - The root directory.
     pub fn root_directory(&self) -> Option<&PathBuf> {
-        self.root_directory
-            .as_ref()
+        self.root_directory.as_ref()
     }
 
     /// Returns mutable root directory.
@@ -586,8 +543,7 @@ impl HostConfig {
     ///
     /// * `&str` - The root directory.
     pub fn root_directory_mut(&mut self) -> Option<&mut PathBuf> {
-        self.root_directory
-            .as_mut()
+        self.root_directory.as_mut()
     }
 
     /// Returns HTTP protocol.
@@ -614,8 +570,7 @@ impl HostConfig {
     ///
     /// * `&Vec<(IpAddr, u16)>` - The bind addresses.
     pub fn bind_addresses(&self) -> &[(IpAddr, u16)] {
-        self.bind_addresses
-            .as_ref()
+        self.bind_addresses.as_ref()
     }
 
     /// Returns hsts setting.
@@ -678,8 +633,7 @@ impl HostConfig {
     ///
     /// * `Option<&Arc<[(Str, Str)]>>` - The default headers.
     pub fn default_headers(&self) -> Option<&[(Str, Str)]> {
-        self.default_headers
-            .as_deref()
+        self.default_headers.as_deref()
     }
 
     /// Returns the mutable default headers.
@@ -688,9 +642,7 @@ impl HostConfig {
     ///
     /// * `Option<&mut Arc<[(Str, Str)]>>` - The mutable default headers.
     pub fn default_headers_mut(&mut self) -> Option<&mut [(Str, Str)]> {
-        self.default_headers
-            .as_mut()
-            .map(|h| h.as_mut())
+        self.default_headers.as_mut().map(|h| h.as_mut())
     }
 
     /// Returns the status pages.
@@ -699,8 +651,7 @@ impl HostConfig {
     ///
     /// * `&Option<HashMap<u16, String>>` - The status pages.
     pub fn status_pages(&self) -> Option<&HashMap<u16, Str>> {
-        self.status_pages
-            .as_ref()
+        self.status_pages.as_ref()
     }
 
     /// Returns the mutable status pages.
@@ -709,8 +660,7 @@ impl HostConfig {
     ///
     /// * `&Option<&mut HashMap<u16, String>>` - The status pages.
     pub fn status_pages_mut(&mut self) -> Option<&mut HashMap<u16, Str>> {
-        self.status_pages
-            .as_mut()
+        self.status_pages.as_mut()
     }
 
     /// Returns cache configuration, if present.
@@ -719,9 +669,7 @@ impl HostConfig {
     ///
     /// * `Option<&CacheConfig>` - The cache configuration, if provided.
     pub fn cache(&self) -> Option<&dyn CacheConfig> {
-        self.cache
-            .as_ref()
-            .map(|c| c.as_ref())
+        self.cache.as_ref().map(|c| c.as_ref())
     }
 
     /// Returns mut cache configuration, if present.
@@ -730,9 +678,7 @@ impl HostConfig {
     ///
     /// * `Option<&mut dyn CacheConfig>` - The mutable cache configuration, if provided.
     pub fn cache_mut(&mut self) -> Option<&mut dyn CacheConfig> {
-        self.cache
-            .as_mut()
-            .map(|c| c.as_mut() as _)
+        self.cache.as_mut().map(|c| c.as_mut() as _)
     }
 
     /// Returns tls configuration, if present.
@@ -759,9 +705,7 @@ impl HostConfig {
     ///
     /// * Option<&dyn LogConfig>` - The log config.
     pub fn log(&self) -> Option<&dyn log::LogConfig> {
-        self.log
-            .as_ref()
-            .map(|l| l.as_ref() as _)
+        self.log.as_ref().map(|l| l.as_ref() as _)
     }
 
     /// Return mutable log config instance.
@@ -770,9 +714,7 @@ impl HostConfig {
     ///
     /// * Option<&mut dyn LogConfig>` - The log config.
     pub fn log_mut(&mut self) -> Option<&mut dyn log::LogConfig> {
-        self.log
-            .as_mut()
-            .map(|l| l.as_mut() as _)
+        self.log.as_mut().map(|l| l.as_mut() as _)
     }
 
     /// Return telemetry config instance.
@@ -781,9 +723,7 @@ impl HostConfig {
     ///
     /// * `Option<&dyn telemetry::TelemetryConfig>` - The telemetry config.
     pub fn telemetry(&self) -> Option<&dyn telemetry::TelemetryConfig> {
-        self.telemetry
-            .as_ref()
-            .map(|t| t.as_ref())
+        self.telemetry.as_ref().map(|t| t.as_ref())
     }
 
     /// Return mutable telemetry config instance.
@@ -792,9 +732,7 @@ impl HostConfig {
     ///
     /// * `Option<&mut dyn telemetry::TelemetryConfig>` - The mutable telemetry config.
     pub fn telemetry_mut(&mut self) -> Option<&mut dyn telemetry::TelemetryConfig> {
-        self.telemetry
-            .as_mut()
-            .map(|t| t.as_mut() as _)
+        self.telemetry.as_mut().map(|t| t.as_mut() as _)
     }
 
     /// Return Hooks configuration.
@@ -827,7 +765,10 @@ impl Default for HostConfig {
                 ),
             ),
             (Str::from(X_FRAME_OPTIONS.as_str()), Str::const_new("DENY")),
-            (Str::from(X_CONTENT_TYPE_OPTIONS.as_str()), Str::const_new("nosniff")),
+            (
+                Str::from(X_CONTENT_TYPE_OPTIONS.as_str()),
+                Str::const_new("nosniff"),
+            ),
             (
                 Str::from(REFERRER_POLICY.as_str()),
                 Str::const_new("strict-origin-when-cross-origin"),
@@ -855,7 +796,10 @@ impl Default for HostConfig {
 
 impl From<&str> for HostConfig {
     fn from(hostname: &str) -> Self {
-        HostConfig { hostname: hostname.into(), ..Default::default() }
+        HostConfig {
+            hostname: hostname.into(),
+            ..Default::default()
+        }
     }
 }
 
@@ -897,8 +841,7 @@ pub trait Host {
     ///
     /// * `&str` - A reference to the host hostname.
     fn hostname(&self) -> &str {
-        self.config()
-            .hostname()
+        self.config().hostname()
     }
 
     /// Returns tls

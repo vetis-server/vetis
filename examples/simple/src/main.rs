@@ -30,11 +30,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .build()?;
 
     let root_hook = HandlerHookConfig::builder()
-        .matcher(
-            PathMatcherConfig::builder()
-                .add_path("/hello*")
-                .build()?,
-        )
+        .matcher(PathMatcherConfig::builder().add_path("/hello*").build()?)
         .handler(handler_fn(|_request| async move {
             let response = vetis::Response::builder()
                 .status(StatusCode::OK)
@@ -44,11 +40,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .build()?;
 
     let health_path = HandlerHookConfig::builder()
-        .matcher(
-            PathMatcherConfig::builder()
-                .add_path("/health*")
-                .build()?,
-        )
+        .matcher(PathMatcherConfig::builder().add_path("/health*").build()?)
         .handler(handler_fn(|_request| async move {
             let response = vetis::Response::builder()
                 .status(StatusCode::OK)
@@ -67,27 +59,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .add_default_header("alt-svc", "h3=:8443")
         .add_status_page(404, "404.html".into())
         .add_status_page(500, "500.html".into())
-        .add_bind_address(
-            "0.0.0.0"
-                .parse::<IpAddr>()
-                .unwrap(),
-            8443,
-        )
+        .add_bind_address("0.0.0.0".parse::<IpAddr>().unwrap(), 8443)
         .add_hook(root_hook)
         .add_hook(health_path)
         .build()?;
 
-    let mut server = Vetis::builder()
-        .add_host(localhost_config)
-        .build();
+    let mut server = Vetis::builder().add_host(localhost_config).build();
 
-    server
-        .start()
-        .await?;
+    server.start().await?;
 
-    server
-        .stop()
-        .await?;
+    server.stop().await?;
 
     Ok(())
 }
