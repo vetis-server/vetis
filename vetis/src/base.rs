@@ -10,13 +10,15 @@ pub trait VetisServer {
     type RuntimeListener;
     /// Async runtime host type
     type RuntimeHost;
-    /// Get server configuration
+    /// Returns server configuration
     fn config(&self) -> &ServerConfig;
-    /// Return server cache
+    /// Returns mutable server configuration
+    fn config_mut(&mut self) -> &mut ServerConfig;
+    /// Returns server cache
     fn cache(&self) -> Option<&dyn VetisCache>;
-    /// Return mutable server cache
+    /// Returns mutable server cache
     fn cache_mut(&mut self) -> Option<&mut dyn VetisCache>;
-    /// Return server state
+    /// Returns server state
     fn state(&self) -> &ServerState;
     /// Start the server
     fn start(&mut self) -> impl Future<Output = VetisResult<()>>;
