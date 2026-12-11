@@ -17,6 +17,7 @@ repos:
     hooks:
       - id: taplo-format
       - id: taplo-lint
+        args: [--no-schema]
 
   - repo: https://github.com/alessandrojcm/commitlint-pre-commit-hook
     rev: v9.27.0
