@@ -22,24 +22,14 @@ fn test_request_from_parts() {
     let request = create_test_request(Method::GET, "/test");
 
     assert_eq!(request.method(), &Method::GET);
-    assert_eq!(
-        request
-            .uri()
-            .to_string(),
-        "/test"
-    );
+    assert_eq!(request.uri().to_string(), "/test");
 }
 
 #[test]
 fn test_request_uri() {
     let request = create_test_request(Method::POST, "/api/users");
 
-    assert_eq!(
-        request
-            .uri()
-            .to_string(),
-        "/api/users"
-    );
+    assert_eq!(request.uri().to_string(), "/api/users");
 }
 
 #[test]
@@ -57,19 +47,11 @@ fn test_request_headers() {
     let headers = request.headers();
     assert_eq!(
         headers.get("content-type"),
-        Some(
-            &"application/json"
-                .parse()
-                .unwrap()
-        )
+        Some(&"application/json".parse().unwrap())
     );
     assert_eq!(
         headers.get("user-agent"),
-        Some(
-            &"test-agent"
-                .parse()
-                .unwrap()
-        )
+        Some(&"test-agent".parse().unwrap())
     );
 }
 
@@ -79,28 +61,23 @@ fn test_request_headers_mut() {
 
     request
         .headers_mut()
-        .insert(
-            "x-custom-header",
-            "custom-value"
-                .parse()
-                .unwrap(),
-        );
+        .insert("x-custom-header", "custom-value".parse().unwrap());
 
     assert_eq!(
-        request
-            .headers()
-            .get("x-custom-header"),
-        Some(
-            &"custom-value"
-                .parse()
-                .unwrap()
-        )
+        request.headers().get("x-custom-header"),
+        Some(&"custom-value".parse().unwrap())
     );
 }
 
 #[test]
 fn test_request_method() {
-    let methods = [Method::GET, Method::POST, Method::PUT, Method::DELETE, Method::PATCH];
+    let methods = [
+        Method::GET,
+        Method::POST,
+        Method::PUT,
+        Method::DELETE,
+        Method::PATCH,
+    ];
 
     for method in methods {
         let request = create_test_request(method.clone(), "/");
@@ -122,21 +99,10 @@ fn test_request_into_parts() {
     let (returned_parts, _returned_body) = request.into_parts();
 
     assert_eq!(returned_parts.method, Method::GET);
+    assert_eq!(returned_parts.uri.to_string(), "/test");
     assert_eq!(
-        returned_parts
-            .uri
-            .to_string(),
-        "/test"
-    );
-    assert_eq!(
-        returned_parts
-            .headers
-            .get("x-test"),
-        Some(
-            &"value"
-                .parse()
-                .unwrap()
-        )
+        returned_parts.headers.get("x-test"),
+        Some(&"value".parse().unwrap())
     );
 }
 
@@ -155,9 +121,7 @@ fn test_request_version() {
 #[test]
 fn test_mutate_uri() {
     let mut request = create_test_request(Method::POST, "/api/users");
-    *request.uri_mut() = "/other/api"
-        .parse()
-        .unwrap();
+    *request.uri_mut() = "/other/api".parse().unwrap();
     expect(request.uri().path()).to_be(eq("/other/api"));
 }
 
@@ -174,28 +138,16 @@ fn test_request_as_ref() {
     http_request
         .extensions_mut()
         .insert(IpAddr::V4(Ipv4Addr::new(192, 168, 0, 1)));
-    http_request
-        .extensions_mut()
-        .insert(PathBuf::from("/tmp"));
+    http_request.extensions_mut().insert(PathBuf::from("/tmp"));
 
     let http_request = Request::new(http_request);
     let req_ref = http_request.as_ref();
-    let req_path = "https://localhost:8080/api/users"
-        .parse::<Uri>()
-        .unwrap();
+    let req_path = "https://localhost:8080/api/users".parse::<Uri>().unwrap();
     let header = http::header::ACCEPT;
     expect(req_ref.uri).to_be(eq(&req_path));
     expect(req_ref.method).to_be(eq(&Method::GET));
     expect(req_ref.version).to_be(eq(Version::HTTP_11));
     expect(req_ref.host).to_be(eq(Some("localhost")));
     expect(req_ref.path).to_be(eq("/api/users"));
-    expect(
-        req_ref
-            .headers
-            .get(header)
-            .unwrap()
-            .to_str()
-            .unwrap(),
-    )
-    .to_be(eq("text/html"));
+    expect(req_ref.headers.get(header).unwrap().to_str().unwrap()).to_be(eq("text/html"));
 }

@@ -179,9 +179,9 @@ checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
 
 [[package]]
 name = "caramelo"
-version = "0.1.5"
+version = "0.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e247f76b452ea82997b120e7c14d5b3e3cd79bda619d906096cee8b85c690987"
+checksum = "ec9ced02f7e7516347d4e328d0cddcf4a45af803c280bb3c2db6e19b20e86d42"
 dependencies = [
  "bytes",
  "http",
