@@ -2,21 +2,22 @@ name: CodeQL Advanced
 
 on:
     push:
-        branches: ["main"]
-    pull_request:
-        branches: ["main"]
+        branches:
+            - main
     schedule:
         # Runs at 00:00 UTC every Monday
         - cron: "0 0 * * 1"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
     analyze:
         name: Analyze (${{ matrix.language }})
         runs-on: ${{ (matrix.language == 'swift' && 'macos-latest') || 'ubuntu-latest' }}
         permissions:
-            # Required for all workflows
             security-events: write
-            # Only required for workflows in private repositories
             actions: read
             contents: read
 
@@ -26,16 +27,6 @@ jobs:
                 include:
                     - language: rust
                       build-mode: autobuild
-                    # Other supported examples:
-                    # - language: javascript-typescript
-                    #   build-mode: none
-                    # - language: python
-                    #   build-mode: none
-                    # - language: go
-                    #   build-mode: autobuild
-                    # - language: java-kotlin
-                    #   build-mode: autobuild
-
         steps:
             - name: Checkout repository
               uses: actions/checkout@v4
@@ -45,10 +36,7 @@ jobs:
               with:
                   languages: ${{ matrix.language }}
                   build-mode: ${{ matrix.build-mode }}
-                  # Optional: run deeper security & quality queries instead of defaults
-                  # queries: security-extended,security-and-quality
 
-            # If build-mode is set to 'manual', replace this with your actual build commands
             - if: matrix.build-mode == 'manual'
               run: |
                   echo "Run manual build commands here (e.g., cargo build --release)"
