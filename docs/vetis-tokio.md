@@ -1,7 +1,7 @@
 ---
 layout: default
 title: Vetis Tokio - Tokio Runtime Support
-nav_order: 5
+nav_order: 3
 ---
 
 ## Vetis Tokio
