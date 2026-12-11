@@ -1,11 +1,11 @@
 //! Worth to mention this module is to allow only organize log configuration, log initialization
 //! should not be done by neither vetis or one of its runtime crates, but by any of is consumers
 //! like front or vetis-server.
-use std::fmt::Debug;
+use std::{any::Any, fmt::Debug};
 
 #[typetag::serde(tag = "dest")]
 /// A trait which describes log configuration
-pub trait LogConfig: Debug {
+pub trait LogConfig: Debug + Any {
     /// Sets the log level
     ///
     /// # Arguments
