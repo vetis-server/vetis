@@ -10,5 +10,7 @@ jobs:
     audit:
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@v7
-            - uses: bnjbvr/cargo-machete@main
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+              with:
+                persist-credentials: false
+            - uses: bnjbvr/cargo-machete@7d7573b38639377975862d2a1460b9fcb8055199
