@@ -731,6 +731,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "logforth-core"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "95cf3e6c05bd1d3a7ed847ca4142073725c2d1d7470812d57fc977a6822173a4"
+
+[[package]]
 name = "lru-slab"
 version = "0.1.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1829,7 +1835,7 @@ dependencies = [
  "hyper",
  "hyper-body-utils",
  "log",
- "logforth-core",
+ "logforth-core 0.7.0",
  "papaya",
  "patricia_tree",
  "serde",
@@ -1852,7 +1858,7 @@ dependencies = [
  "hyper",
  "hyper-body-utils",
  "log",
- "logforth-core",
+ "logforth-core 0.4.0",
  "papaya",
  "patricia_tree",
  "serde",
