@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["vetis", "examples/simple"]
+members = ["vetis"]
 
 [workspace.package]
 authors = ["Rogerio Araújo <rogerio.araujo@gmail.com>"]
