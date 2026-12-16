@@ -5,8 +5,7 @@ use caramelo::{expect, matchers::eq};
 fn test_add_host_to_server_config() {
     let server_config = ServerConfig::builder()
         .add_host(HostConfig::default())
-        .build()
-        .unwrap();
+        .build();
     expect(server_config.hosts().len()).to_be(eq(1));
 }
 
@@ -14,7 +13,6 @@ fn test_add_host_to_server_config() {
 fn test_has_hosts_configured() {
     let server_config = ServerConfig::builder()
         .add_host(HostConfig::default())
-        .build()
-        .unwrap();
+        .build();
     expect(server_config.hosts().len()).to_be(eq(1));
 }
