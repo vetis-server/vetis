@@ -66,16 +66,12 @@ impl ServerConfigBuilder {
     }
 
     /// Creates the `ServerConfig` with the configured listeners.
-    ///
-    /// # Errors
-    ///
-    /// * Return an error if worker count is below 1 or logger queue size is too small.
-    pub fn build(self) -> Result<ServerConfig, ConfigError> {
-        Ok(ServerConfig {
+    pub fn build(self) -> ServerConfig {
+        ServerConfig {
             hosts: self.hosts,
             log: self.log,
             cache: self.cache,
-        })
+        }
     }
 }
 
