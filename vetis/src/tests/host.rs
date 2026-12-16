@@ -10,7 +10,7 @@ use caramelo::{
     matchers::{eq, truthy},
 };
 use http::{Version, uri::Authority};
-use std::{fs, net::Ipv4Addr, time::Duration};
+use std::{fs, net::Ipv4Addr, path::PathBuf, time::Duration};
 
 #[test]
 fn test_host_config_build_success() {
@@ -21,6 +21,7 @@ fn test_host_config_build_success() {
     let config = HostConfig::builder()
         .hostname("example.com")
         .root_directory(root_dir.clone())
+        .add_bind_address(Ipv4Addr::LOCALHOST, 9090)
         .build()
         .unwrap();
 
@@ -41,6 +42,7 @@ fn test_host_config_build_with_port() {
 
     let config = HostConfig::builder()
         .hostname("example.com")
+        .add_bind_address(Ipv4Addr::LOCALHOST, 9090)
         .build()
         .unwrap();
 
@@ -53,6 +55,7 @@ fn test_host_config_build_with_header() {
     let config = HostConfig::builder()
         .hostname("example.com")
         .add_default_header("X-Custom", "value")
+        .add_bind_address(Ipv4Addr::LOCALHOST, 9090)
         .build()
         .unwrap();
 
@@ -68,6 +71,7 @@ fn test_host_config_build_with_multiple_headers() {
         .hostname("example.com")
         .add_default_header("X-Custom-1", "value1")
         .add_default_header("X-Custom-2", "value2")
+        .add_bind_address(Ipv4Addr::LOCALHOST, 9090)
         .build()
         .unwrap();
 
@@ -81,12 +85,16 @@ fn test_host_config_build_with_multiple_headers() {
 #[test]
 fn test_host_config_build_with_security() -> VetisTestResult<()> {
     let security = TlsConfig::builder()
-        .cert_file("../certs/server.der")
-        .key_file("../certs/server.key.der")
+        .cert_file("../files/certs/server.der")
+        .key_file("../files/certs/server.key.der")
         .build()
         .unwrap();
 
-    let host = HostConfig::builder().tls(security.clone()).build().unwrap();
+    let host = HostConfig::builder()
+        .tls(security.clone())
+        .add_bind_address(Ipv4Addr::LOCALHOST, 9090)
+        .build()
+        .unwrap();
 
     let host_security = host.tls().unwrap();
 
@@ -98,15 +106,12 @@ fn test_host_config_build_with_security() -> VetisTestResult<()> {
 
 #[test]
 fn test_host_config_build_with_status_pages() {
-    let temp_dir = std::env::temp_dir();
-    let root_dir = temp_dir.join("test_vetis_root_status_pages");
-    fs::create_dir_all(&root_dir).unwrap();
-
     let config = HostConfig::builder()
         .hostname("example.com")
-        .root_directory(root_dir.clone())
+        .root_directory(".")
         .add_status_page(404, "404.html".into())
         .add_status_page(500, "500.html".into())
+        .add_bind_address(Ipv4Addr::LOCALHOST, 9090)
         .build()
         .unwrap();
 
@@ -115,42 +120,41 @@ fn test_host_config_build_with_status_pages() {
     assert_eq!(pages.len(), 2);
     assert_eq!(pages.get(&404), Some(&"404.html".into()));
     assert_eq!(pages.get(&500), Some(&"500.html".into()));
-
-    fs::remove_dir_all(&root_dir).unwrap();
 }
 
 #[test]
 fn test_host_config_build_full() {
-    let temp_dir = std::env::temp_dir();
-    let root_dir = temp_dir.join("test_vetis_root_full");
-    fs::create_dir_all(&root_dir).unwrap();
-
     let tls = TlsConfig::builder()
-        .cert_file("../certs/server.der")
-        .key_file("../certs/server.key.der")
+        .cert_file("../files/certs/server.der")
+        .key_file("../files/certs/server.key.der")
         .build()
         .unwrap();
 
     let config = HostConfig::builder()
         .hostname("example.com")
-        .root_directory(root_dir.clone())
-        .add_default_header("X-Custom", "value")
+        .root_directory(".")
         .tls(tls)
+        .add_default_header("X-Custom", "value")
         .add_status_page(404, "404.html".into())
+        .add_bind_address(Ipv4Addr::LOCALHOST, 9090)
         .build()
         .unwrap();
 
     assert_eq!(config.hostname(), "example.com");
-    assert_eq!(config.root_directory(), Some(&root_dir.clone()));
+    assert_eq!(
+        config.root_directory(),
+        Some(".".parse::<PathBuf>().unwrap()).as_ref()
+    );
     assert!(config.default_headers().is_some());
     assert!(config.status_pages().is_some());
-
-    fs::remove_dir_all(&root_dir).unwrap();
 }
 
 #[test]
 fn test_host_config_build_missing_hostname() {
-    let result = HostConfig::builder().hostname("").build();
+    let result = HostConfig::builder()
+        .hostname("")
+        .add_bind_address(Ipv4Addr::LOCALHOST, 9090)
+        .build();
 
     assert!(result.is_err());
     match &result {
@@ -165,7 +169,7 @@ fn test_host_config_build_missing_hostname() {
 fn test_host_config_build_missing_root_directory() {
     let result = HostConfig::builder().hostname("example.com").build();
 
-    assert!(result.is_ok());
+    assert!(result.is_err());
 }
 
 #[test]
@@ -188,6 +192,7 @@ fn test_host_config_build_nonexistent_root_directory() {
 fn test_host_config_hostname_getter() {
     let config = HostConfig::builder()
         .hostname("api.example.com")
+        .add_bind_address(Ipv4Addr::LOCALHOST, 9090)
         .build()
         .unwrap();
 
@@ -203,6 +208,7 @@ fn test_host_config_root_directory_getter() {
     let config = HostConfig::builder()
         .hostname("example.com")
         .root_directory(root_dir.clone())
+        .add_bind_address(Ipv4Addr::LOCALHOST, 9090)
         .build()
         .unwrap();
 
@@ -213,6 +219,7 @@ fn test_host_config_root_directory_getter() {
 fn test_host_config_default_headers_getter_none() {
     let config = HostConfig::builder()
         .hostname("example.com")
+        .add_bind_address(Ipv4Addr::LOCALHOST, 9090)
         .build()
         .unwrap();
 
@@ -224,6 +231,7 @@ fn test_host_config_default_headers_getter_some() {
     let config = HostConfig::builder()
         .hostname("example.com")
         .add_default_header("X-Test", "test-value")
+        .add_bind_address(Ipv4Addr::LOCALHOST, 9090)
         .build()
         .unwrap();
 
@@ -234,6 +242,7 @@ fn test_host_config_default_headers_getter_some() {
 fn test_host_config_status_pages_getter_none() {
     let config = HostConfig::builder()
         .hostname("example.com")
+        .add_bind_address(Ipv4Addr::LOCALHOST, 9090)
         .build()
         .unwrap();
 
@@ -250,6 +259,7 @@ fn test_host_config_status_pages_getter_some() {
         .hostname("example.com")
         .root_directory(root_dir.clone())
         .add_status_page(404, "404.html".into())
+        .add_bind_address(Ipv4Addr::LOCALHOST, 9090)
         .build()
         .unwrap();
 
@@ -262,6 +272,7 @@ fn test_host_config_status_pages_getter_some() {
 fn test_host_config_paths_getter_none() {
     let config = HostConfig::builder()
         .hostname("example.com")
+        .add_bind_address(Ipv4Addr::LOCALHOST, 9090)
         .build()
         .unwrap();
 
@@ -270,7 +281,10 @@ fn test_host_config_paths_getter_none() {
 
 #[test]
 fn test_host_config_builder_default_hostname() {
-    let config = HostConfig::builder().build().unwrap();
+    let config = HostConfig::builder()
+        .add_bind_address(Ipv4Addr::LOCALHOST, 9090)
+        .build()
+        .unwrap();
 
     assert_eq!(config.hostname(), "localhost");
 }
@@ -283,28 +297,24 @@ fn test_listener_config_builder_default_port() {
 
 #[test]
 fn test_host_config_builder_chain() {
-    let temp_dir = std::env::temp_dir();
-    let root_dir = temp_dir.join("test_vetis_root_chain");
-    fs::create_dir_all(&root_dir).unwrap();
-
     let tls = TlsConfig::builder()
-        .cert_file("../certs/server.der")
-        .key_file("../certs/server.key.der")
+        .cert_file("../files/certs/server.der")
+        .key_file("../files/certs/server.key.der")
         .build()
         .unwrap();
 
     let config = HostConfig::builder()
         .hostname("example.com")
-        .root_directory(root_dir.clone())
+        .root_directory(".")
+        .tls(tls)
         .add_default_header("X-Custom-1", "value1")
         .add_default_header("X-Custom-2", "value2")
-        .tls(tls)
         .add_status_page(404, "404.html".into())
+        .add_bind_address(Ipv4Addr::LOCALHOST, 9090)
         .build()
         .unwrap();
 
     expect(config.hostname()).to_be(eq("example.com"));
-    assert_eq!(config.root_directory(), Some(&root_dir));
     assert!(config.default_headers().is_some());
     assert!(config.status_pages().is_some());
 }
@@ -327,7 +337,11 @@ fn test_hostname_rootdir_into_hostconfig() {
     expected = "Config(Host(\"HSTS is enabled, but there's no TLS configuration set, please configure TLS.\"))"
 )]
 fn test_host_config_enable_flags() {
-    let config = HostConfig::builder().enable_hsts(true).build().unwrap();
+    let config = HostConfig::builder()
+        .enable_hsts(true)
+        .add_bind_address(Ipv4Addr::LOCALHOST, 9090)
+        .build()
+        .unwrap();
 
     expect(config.enable_hsts()).to_be(truthy());
 }

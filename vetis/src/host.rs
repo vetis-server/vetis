@@ -223,10 +223,6 @@ impl HostConfigBuilder {
     /// Sets the cache configuration.
     ///
     /// When provided, host will use it to initialize cache.
-    ///
-    /// # Arguments
-    ///
-    /// * `cache` - Cache configuration
     pub fn cache<C>(mut self, cache: C) -> Self
     where
         C: CacheConfig + 'static,
@@ -236,10 +232,6 @@ impl HostConfigBuilder {
     }
 
     /// Set host log
-    ///
-    /// # Arguments
-    ///
-    /// * `log` - Log configuration
     pub fn log<L>(mut self, log: L) -> Self
     where
         L: LogConfig + 'static,
@@ -249,10 +241,6 @@ impl HostConfigBuilder {
     }
 
     /// Set host telemetry
-    ///
-    /// # Arguments
-    ///
-    /// * `telemetry` - Telemetry configuration
     pub fn telemetry<T>(mut self, telemetry: T) -> Self
     where
         T: TelemetryConfig + 'static,
@@ -305,11 +293,6 @@ impl HostConfigBuilder {
 
     /// Add address to which bind this host to
     ///
-    /// # Arguments
-    ///
-    /// * `ip` - Ip address
-    /// * `port` - Port number
-    ///
     /// # Notes
     ///
     /// Add all addresses to bind this host to one or more listeners
@@ -324,10 +307,6 @@ impl HostConfigBuilder {
     }
 
     /// Add a supported proto to host.
-    ///
-    /// # Arguments
-    ///
-    /// * `proto` - Protocol version
     pub fn add_proto(mut self, proto: Version) -> Self {
         if !self.protos.contains(&proto) {
             self.protos.push(proto);
@@ -336,10 +315,6 @@ impl HostConfigBuilder {
     }
 
     /// Add a Hook to host
-    ///
-    /// # Arguments
-    ///
-    /// * `path` - Hook configuration
     ///
     /// # Notes
     ///
@@ -520,235 +495,131 @@ impl HostConfig {
     }
 
     /// Returns the hostname.
-    ///
-    /// # Returns
-    ///
-    /// * `&str` - The hostname.
     pub fn hostname(&self) -> &str {
         &self.hostname
     }
 
     /// Returns the root directory.
-    ///
-    /// # Returns
-    ///
-    /// * `&str` - The root directory.
     pub fn root_directory(&self) -> Option<&PathBuf> {
         self.root_directory.as_ref()
     }
 
     /// Returns mutable root directory.
-    ///
-    /// # Returns
-    ///
-    /// * `&str` - The root directory.
     pub fn root_directory_mut(&mut self) -> Option<&mut PathBuf> {
         self.root_directory.as_mut()
     }
 
     /// Returns HTTP protocol.
-    ///
-    /// # Returns
-    ///
-    /// * `&Vec<Version>` - List of protocol versions
     pub fn protos(&self) -> &Vec<Version> {
         &self.protos
     }
 
     /// Returns mutable HTTP protocol.
-    ///
-    /// # Returns
-    ///
-    /// * `&Vec<Version>` - List of protocol versions
     pub fn protos_mut(&mut self) -> &mut Vec<Version> {
         &mut self.protos
     }
 
     /// Return bind addresses.
-    ///
-    /// # Returns
-    ///
-    /// * `&Vec<(IpAddr, u16)>` - The bind addresses.
     pub fn bind_addresses(&self) -> &[(IpAddr, u16)] {
         self.bind_addresses.as_ref()
     }
 
     /// Returns hsts setting.
-    ///
-    /// # Returns
-    ///
-    /// * `bool` - if true, will add HSTS headers to response.
     pub fn enable_hsts(&self) -> bool {
         self.enable_hsts
     }
 
     /// Returns mutable hsts setting.
-    ///
-    /// # Returns
-    ///
-    /// * `&mut bool` - if true, will add HSTS headers to response.
     pub fn enable_hsts_mut(&mut self) -> &mut bool {
         &mut self.enable_hsts
     }
 
     /// Returns HTTP protocol.
-    ///
-    /// # Returns
-    ///
-    /// * `bool` - True if unsafe connections are allowed
     pub fn allow_unsafe_connections(&self) -> bool {
         self.allow_unsafe_conn
     }
 
     /// Returns mutable unsafe connection setting.
-    ///
-    /// # Returns
-    ///
-    /// * `&mut bool` - True if unsafe connections are allowed
     pub fn allow_unsafe_connections_mut(&mut self) -> &mut bool {
         &mut self.allow_unsafe_conn
     }
 
     /// Return max request size
-    ///
-    /// # Returns
-    ///
-    /// * `i32` - Size of request body
     pub fn max_request_size(&self) -> i32 {
         self.max_request_size
     }
 
     /// Return mutable max request size
-    ///
-    /// # Returns
-    ///
-    /// * `&mut i32` - Size of request body
     pub fn max_request_size_mut(&mut self) -> &mut i32 {
         &mut self.max_request_size
     }
 
     /// Returns the default headers.
-    ///
-    /// # Returns
-    ///
-    /// * `Option<&Arc<[(Str, Str)]>>` - The default headers.
     pub fn default_headers(&self) -> Option<&[(Str, Str)]> {
         self.default_headers.as_deref()
     }
 
     /// Returns the mutable default headers.
-    ///
-    /// # Returns
-    ///
-    /// * `Option<&mut Arc<[(Str, Str)]>>` - The mutable default headers.
     pub fn default_headers_mut(&mut self) -> Option<&mut [(Str, Str)]> {
         self.default_headers.as_mut().map(|h| h.as_mut())
     }
 
     /// Returns the status pages.
-    ///
-    /// # Returns
-    ///
-    /// * `&Option<HashMap<u16, String>>` - The status pages.
     pub fn status_pages(&self) -> Option<&HashMap<u16, Str>> {
         self.status_pages.as_ref()
     }
 
     /// Returns the mutable status pages.
-    ///
-    /// # Returns
-    ///
-    /// * `&Option<&mut HashMap<u16, String>>` - The status pages.
     pub fn status_pages_mut(&mut self) -> Option<&mut HashMap<u16, Str>> {
         self.status_pages.as_mut()
     }
 
     /// Returns cache configuration, if present.
-    ///
-    /// # Returns
-    ///
-    /// * `Option<&CacheConfig>` - The cache configuration, if provided.
     pub fn cache(&self) -> Option<&dyn CacheConfig> {
         self.cache.as_ref().map(|c| c.as_ref())
     }
 
     /// Returns mut cache configuration, if present.
-    ///
-    /// # Returns
-    ///
-    /// * `Option<&mut dyn CacheConfig>` - The mutable cache configuration, if provided.
     pub fn cache_mut(&mut self) -> Option<&mut dyn CacheConfig> {
         self.cache.as_mut().map(|c| c.as_mut() as _)
     }
 
     /// Returns tls configuration, if present.
-    ///
-    /// # Returns
-    ///
-    /// * `Option<&TlsConfig>` - The tls configuration, if provided.
     pub fn tls(&self) -> Option<&TlsConfig> {
         self.tls.as_ref()
     }
 
     /// Returns mutable tls configuration, if present.
-    ///
-    /// # Returns
-    ///
-    /// * `Option<&mut TlsConfig>` - The tls configuration, if provided.
     pub fn tls_mut(&mut self) -> Option<&mut TlsConfig> {
         self.tls.as_mut()
     }
 
     /// Return log config instance.
-    ///
-    /// # Returns
-    ///
-    /// * Option<&dyn LogConfig>` - The log config.
     pub fn log(&self) -> Option<&dyn log::LogConfig> {
         self.log.as_ref().map(|l| l.as_ref() as _)
     }
 
     /// Return mutable log config instance.
-    ///
-    /// # Returns
-    ///
-    /// * Option<&mut dyn LogConfig>` - The log config.
     pub fn log_mut(&mut self) -> Option<&mut dyn log::LogConfig> {
         self.log.as_mut().map(|l| l.as_mut() as _)
     }
 
     /// Return telemetry config instance.
-    ///
-    /// # Returns
-    ///
-    /// * `Option<&dyn telemetry::TelemetryConfig>` - The telemetry config.
     pub fn telemetry(&self) -> Option<&dyn telemetry::TelemetryConfig> {
         self.telemetry.as_ref().map(|t| t.as_ref())
     }
 
     /// Return mutable telemetry config instance.
-    ///
-    /// # Returns
-    ///
-    /// * `Option<&mut dyn telemetry::TelemetryConfig>` - The mutable telemetry config.
     pub fn telemetry_mut(&mut self) -> Option<&mut dyn telemetry::TelemetryConfig> {
         self.telemetry.as_mut().map(|t| t.as_mut() as _)
     }
 
     /// Return Hooks configuration.
-    ///
-    /// # Returns
-    ///
-    /// * `&Vec<Box<dyn HookConfig>>` - The Hooks configuration.
     pub fn hooks(&self) -> Option<&Vec<Box<dyn hook::HookConfig>>> {
         self.hooks.as_ref()
     }
 
     /// Return mutable Hooks configuration.
-    ///
-    /// # Returns
-    ///
-    /// * `&mut Vec<Box<dyn HookConfig>>` - The mutable Hooks configuration.
     pub fn hooks_mut(&mut self) -> Option<&mut Vec<Box<dyn hook::HookConfig>>> {
         self.hooks.as_mut()
     }
@@ -816,81 +687,37 @@ impl From<(&str, &str)> for HostConfig {
 /// Host trait
 pub trait Host {
     /// Initialize a host
-    ///
-    /// # Return
-    ///
-    /// * `VetisFutureResult<'a, ()>` - A result of host init
     fn init<'a>(&'a mut self) -> VetisFutureResult<'a, ()>;
     /// Returns host configuration
-    ///
-    /// # Returns
-    ///
-    /// * `&HostConfig` - A reference to the host configuration.
     fn config(&self) -> &HostConfig;
 
     /// Returns mutable host configuration
-    ///
-    /// # Returns
-    ///
-    /// * `&mut HostConfig` - A reference to the mutable host configuration.
     fn config_mut(&mut self) -> &mut HostConfig;
 
     /// Returns host name
-    ///
-    /// # Returns
-    ///
-    /// * `&str` - A reference to the host hostname.
     fn hostname(&self) -> &str {
         self.config().hostname()
     }
 
     /// Returns tls
-    ///
-    /// # Returns
-    ///
-    /// * `Option<&Tls>` - A optional Tls instance.
     fn tls(&self) -> Option<&Tls>;
 
     /// Returns mutable tls
-    ///
-    /// # Returns
-    ///
-    /// * `Option<&mut Tls>` - A optional mutable Tls instance.
     fn tls_mut(&mut self) -> Option<&mut Tls>;
 
     /// Returns cache
-    ///
-    /// # Returns
-    ///
-    /// * `Option<&Box<dyn VetisCache>>` - A optional Cache instance.
     fn cache(&self) -> Option<&dyn VetisCache>;
 
     /// Returns mutable cache
-    ///
-    /// # Returns
-    ///
-    /// * `Option<&mut Box<dyn VetisCache>>` - A optional mutable Cache instance.
     fn cache_mut(&mut self) -> Option<&mut dyn VetisCache>;
 
     /// Returns host Hooks
-    ///
-    /// # Returns
-    ///
-    /// * `&VetisHooks` - A reference to the host hooks.
     fn hooks(&self) -> &VetisHooks;
 
     /// Returns host hooks
-    ///
-    /// # Returns
-    ///
-    /// * `&mut VetisHooks` - A mutable reference to the host hooks.
     fn hooks_mut(&mut self) -> &mut VetisHooks;
 
     /// Serve a status page
-    ///
-    /// # Arguments
-    ///
-    /// * `status` - The status code to serve.
     ///
     /// # Returns
     ///
@@ -899,10 +726,6 @@ pub trait Host {
     fn serve_status_page<'a>(&'a self, error: RuntimeError) -> VetisFutureResult<'a, Response>;
 
     /// Route request to the appropriate handler
-    ///
-    /// # Arguments
-    ///
-    /// * `request` - A `Request` instance containing the request information.
     ///
     /// # Returns
     ///

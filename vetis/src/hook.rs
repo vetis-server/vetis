@@ -28,52 +28,33 @@ pub enum HookPhase {
     /// PostContent phase makes possible manage responses output,
     /// Hooks for content compression goes here.
     PostContent,
-    /// Log phase makes possible record request and responses for
-    /// auditing purposes.
-    Log,
 }
 
 /// Trait for handling different types of hooks for a host
 pub trait Hook {
     /// Initialize a hook
     ///
-    /// # Return
+    /// # Errors
     ///
-    /// * `VetisFutureResult<'a, ()>` - A result of hook init
+    /// Returns a [`vetis::errors::VetisError`] if hook can't be initialized
     fn init<'a>(&'a mut self) -> VetisFutureResult<'a, ()>;
 
     /// Check if there's a match within this uri
-    ///
-    /// # Parameters
-    ///
-    /// * `context` - A expression language context for request evaluation.
-    ///
-    /// # Return
-    ///
-    /// * `bool` - True if there's a match
     fn has_matches(&self, context: &Context) -> bool;
     /// Returns phase on which hook will run
-    ///
-    /// # Returns
-    ///
-    /// * `HookPhase` - Hook phases
     fn phase(&self) -> HookPhase;
     /// Returns a mutable hook
-    ///
-    /// # Returns
-    ///
-    /// * `&str` - The URI of path
     fn matcher_mut(&mut self) -> Option<&mut Box<dyn Matcher>>;
     /// Handle a Hook
     ///
-    /// # Argumetns
-    ///
-    /// * `request` - Incomding request
-    /// * `response` - Optional procuded response by previous hook
-    ///
     /// # Returns
     ///
-    /// * `VetisFutureResult<'a, (Request, Option<Response>)>` - A tuple with request and optional response
+    /// A tuple with request and optional response
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`vetis::errors::VetisError`] if some of the handler
+    /// internal rules fails.
     fn handle<'a>(
         &'a self,
         request: Request,
@@ -85,23 +66,11 @@ pub trait Hook {
 /// A trait which describe Hook configuration
 pub trait HookConfig: Debug {
     /// Returns a matcher
-    ///
-    /// # Returns
-    ///
-    /// * `Option<&String>` - Matcher for this hook
     fn matcher(&self) -> Option<&dyn MatcherConfig>;
     /// Allow clone any type which implements
     /// MatcherConfig
-    ///
-    /// # Returns
-    ///
-    /// * `Box<dyn MatcherConfig>` - Clone of boxed matcher config
     fn boxed_clone(&self) -> Box<dyn HookConfig>;
     /// Returns a boxed Hook out of it
-    ///
-    /// # Returns
-    ///
-    /// * `Box<dyn VetisHook>` - A boxed hook
     fn boxed_hook(&self) -> Box<dyn VetisHook>;
 }
 
