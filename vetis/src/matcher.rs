@@ -17,16 +17,8 @@ pub trait Matcher {
 pub trait MatcherConfig: Debug {
     /// Allow clone any type which implements
     /// MatcherConfig
-    ///
-    /// # Returns
-    ///
-    /// * `Box<dyn MatcherConfig>` - Clone of boxed matcher config
     fn boxed_clone(&self) -> Box<dyn MatcherConfig>;
     /// Returns a boxed matcher out of it
-    ///
-    /// # Returns
-    ///
-    /// * `Box<dyn Matcher>` - A boxed path
     fn boxed_matcher(&self) -> Box<dyn Matcher>;
 }
 

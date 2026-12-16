@@ -44,13 +44,13 @@ pub struct ResponseBuilder {
 }
 
 impl ResponseBuilder {
-    /// Sets the HTTP status code for the response.
+    /// Allow set HTTP status code for response.
     pub fn status(mut self, status: http::StatusCode) -> Self {
         *self.inner.status_mut() = status;
         self
     }
 
-    /// Sets the HTTP version for the response.
+    /// Allow set HTTP version for response.
     ///
     /// By default, responses use HTTP/1.1.
     pub fn version(mut self, version: http::Version) -> Self {
@@ -58,7 +58,7 @@ impl ResponseBuilder {
         self
     }
 
-    /// Adds a header to the response.
+    /// Allow add a header to response.
     pub fn header<K>(mut self, key: K, value: http::header::HeaderValue) -> Self
     where
         K: http::header::IntoHeaderName,
@@ -67,43 +67,31 @@ impl ResponseBuilder {
         self
     }
 
-    /// Sets the headers for the response.
+    /// Allow set headers for response.
     pub fn headers(mut self, headers: HeaderMap) -> Self {
         *self.inner.headers_mut() = headers;
         self
     }
 
-    /// Sets an empty body and creates the final `Response`.
+    /// Allow set an empty body and creates the final `Response`.
     pub fn empty(mut self) -> Response {
         *self.inner.body_mut() = HttpBody::empty();
         self.build()
     }
 
-    /// Sets the body from a text string and creates the final `Response`.
-    ///
-    /// # Arguments
-    ///
-    /// * `text` - The response body as a text slice
+    /// Allow set body from a text string and creates the final `Response`.
     pub fn text(mut self, text: &str) -> Response {
         *self.inner.body_mut() = HttpBody::text(text);
         self.build()
     }
 
-    /// Sets the body with bytes and creates the final `Response`.
-    ///
-    /// # Arguments
-    ///
-    /// * `bytes` - The response body as a `Bytes`
+    /// Allow set body with bytes and creates the final `Response`.
     pub fn bytes(mut self, bytes: &[u8]) -> Response {
         *self.inner.body_mut() = HttpBody::bytes(bytes);
         self.build()
     }
 
-    /// Sets the body and creates the final `Response`.
-    ///
-    /// # Arguments
-    ///
-    /// * `body` - The response body as a `VetisBody`
+    /// Allow set body and creates the final `Response`.
     pub fn body(mut self, body: HttpBody) -> Response {
         *self.inner.body_mut() = body;
         self.build()
@@ -146,33 +134,41 @@ impl Response {
     /// - Status: 200 OK
     /// - Version: HTTP/1.1
     /// - No headers
-    ///
-    /// # Returns
-    ///
-    /// * `ResponseBuilder` - A response builder
     pub fn builder() -> ResponseBuilder {
         ResponseBuilder {
             inner: http::Response::new(HttpBody::empty()),
         }
     }
 
+    /// Returns a status code
+    pub fn status(&self) -> StatusCode {
+        self.inner.status()
+    }
+
+    /// Returns a mutable status code
+    pub fn status_mut(&mut self) -> &mut StatusCode {
+        self.inner.status_mut()
+    }
+
+    /// Returns headers
+    pub fn headers(&self) -> &HeaderMap {
+        self.inner.headers()
+    }
+
+    /// Returns mutable headers
+    pub fn headers_mut(&mut self) -> &mut HeaderMap {
+        self.inner.headers_mut()
+    }
+
     /// Converts the response into the underlying `http::Response`.
     ///
     /// This is useful when you need to work with the standard library HTTP types
     /// or pass the response to other libraries that expect `http::Response`.
-    ///
-    /// # Returns
-    ///
-    /// * `http::Response<HttpBody>` - Response with HttpBody
     pub fn into_inner(self) -> http::Response<HttpBody> {
         self.inner
     }
 
     /// Returns a serializable version of inner request
-    ///
-    /// # Returns
-    ///
-    /// * `ResponseRef<'a>` - Response reference
     pub fn as_ref<'a>(&'a self) -> ResponseRef<'a> {
         ResponseRef {
             status: self.inner.status(),
@@ -184,5 +180,28 @@ impl Response {
 impl From<StatusCode> for Response {
     fn from(value: StatusCode) -> Self {
         Response::builder().status(value).empty()
+    }
+}
+
+impl From<HttpBody> for Response {
+    fn from(value: HttpBody) -> Self {
+        Response::builder().body(value)
+    }
+}
+
+impl From<(StatusCode, HttpBody)> for Response {
+    fn from((status, body): (StatusCode, HttpBody)) -> Self {
+        Response::builder().status(status).body(body)
+    }
+}
+
+impl From<http::response::Response<HttpBody>> for Response {
+    fn from(value: http::response::Response<HttpBody>) -> Self {
+        let (parts, body) = value.into_parts();
+        Response::builder()
+            .status(parts.status)
+            .headers(parts.headers)
+            .version(parts.version)
+            .body(body)
     }
 }

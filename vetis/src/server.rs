@@ -38,10 +38,6 @@ pub struct ServerConfigBuilder {
 
 impl ServerConfigBuilder {
     /// Log instance
-    ///
-    /// # Arguments
-    ///
-    /// - `log` - Enable log if set to true
     pub fn log<L>(mut self, log: L) -> Self
     where
         L: LogConfig + 'static,
@@ -51,10 +47,6 @@ impl ServerConfigBuilder {
     }
 
     /// Cache instance
-    ///
-    /// # Arguments
-    ///
-    /// - `cache` - Cache configuration
     pub fn cache<C>(mut self, cache_config: C) -> Self
     where
         C: CacheConfig + 'static,

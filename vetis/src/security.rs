@@ -123,9 +123,10 @@ impl TlsConfigBuilder {
 
     /// Creates the `TlsConfig` with the configured settings.
     ///
-    /// # Returns
+    /// # Errors
     ///
-    /// * `Result<TlsConfig, VetisError>` - The `TlsConfig` with the configured settings.
+    /// Returns a [`vetis::error::VetisError`] if a certificate
+    /// or key cannot be found.
     pub fn build(self) -> VetisResult<TlsConfig> {
         let Some(cert_file) = self.cert_file else {
             return Err(VetisError::config(ConfigError::tls(
@@ -221,37 +222,21 @@ impl TlsConfig {
     }
 
     /// Returns the CA certificate file path if present.
-    ///
-    /// # Returns
-    ///
-    /// * `&Option<Vec<u8>>` - The CA certificate file path if present.
     pub fn cert_file(&self) -> &PathBuf {
         &self.cert_file
     }
 
     /// Returns the certificate key file if present.
-    ///
-    /// # Returns
-    ///
-    /// * `&Option<Vec<u8>>` - The certificate key file if present.
     pub fn key_file(&self) -> &PathBuf {
         &self.key_file
     }
 
     /// Returns the CA certificate file if present.
-    ///
-    /// # Returns
-    ///
-    /// * `&Option<Vec<u8>>` - The CA certificate bytes if present.
     pub fn ca_file(&self) -> &Option<PathBuf> {
         &self.ca_file
     }
 
     /// Returns whether client authentication is enabled.
-    ///
-    /// # Returns
-    ///
-    /// * `bool` - Whether client authentication is enabled.
     pub fn client_auth(&self) -> bool {
         self.client_auth
     }
