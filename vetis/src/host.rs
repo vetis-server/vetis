@@ -347,12 +347,12 @@ impl HostConfigBuilder {
             return Err(VetisError::config(ConfigError::host("Missing hostname")));
         }
 
-        if let Some(root_dir) = &self.root_directory {
-            if !root_dir.exists() {
-                return Err(VetisError::config(ConfigError::host(
-                    compact_str::format_compact!("root_directory does not exist: {:?}", root_dir),
-                )));
-            }
+        if let Some(root_dir) = &self.root_directory
+            && !root_dir.exists()
+        {
+            return Err(VetisError::config(ConfigError::host(
+                compact_str::format_compact!("root_directory does not exist: {:?}", root_dir),
+            )));
         }
 
         if self.bind_addresses.is_empty() {
