@@ -5,10 +5,6 @@ use std::fmt::Debug;
 pub trait TelemetryConfig: Debug {
     /// Allow clone any type which implements
     /// LogConfig
-    ///
-    /// # Returns
-    ///
-    /// - `Box<dyn HookConfig>` - Clone of boxed log config
     fn boxed_clone(&self) -> Box<dyn TelemetryConfig>;
 }
 

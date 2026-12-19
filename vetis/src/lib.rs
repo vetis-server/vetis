@@ -86,6 +86,12 @@ pub trait VetisHook: Hook + Send {}
 #[cfg(feature = "single-threaded")]
 impl<T> VetisHook for T where T: Hook + Send {}
 
+#[cfg(feature = "multi-threaded")]
+/// Trait bounds alias for async typed matchers
+pub trait VetisHook: Hook + Send + Sync {}
+#[cfg(feature = "multi-threaded")]
+impl<T> VetisHook for T where T: Hook + Send + Sync {}
+
 #[cfg(feature = "single-threaded")]
 /// Trait bounds alias for async typed matchers
 pub trait VetisMatcher: Hook + Send {}
@@ -93,24 +99,18 @@ pub trait VetisMatcher: Hook + Send {}
 #[cfg(feature = "single-threaded")]
 impl<T> VetisMatcher for T where T: Hook + Send {}
 
+#[cfg(feature = "multi-threaded")]
+/// Trait bounds alias for async typed matchers
+pub trait VetisMatcher: Matcher + Send + Sync {}
+#[cfg(feature = "multi-threaded")]
+impl<T> VetisMatcher for T where T: Matcher + Send + Sync {}
+
 #[cfg(feature = "single-threaded")]
 /// Trait bounds alias for async typed matchers
 pub trait VetisCache: Cache + Send {}
 
 #[cfg(feature = "single-threaded")]
 impl<T> VetisCache for T where T: Hook + Send {}
-
-#[cfg(feature = "multi-threaded")]
-/// Trait bounds alias for async typed matchers
-pub trait VetisHook: Hook + Send + Sync {}
-#[cfg(feature = "multi-threaded")]
-impl<T> VetisHook for T where T: Hook + Send + Sync {}
-
-#[cfg(feature = "multi-threaded")]
-/// Trait bounds alias for async typed matchers
-pub trait VetisMatcher: Matcher + Send + Sync {}
-#[cfg(feature = "multi-threaded")]
-impl<T> VetisMatcher for T where T: Matcher + Send + Sync {}
 
 #[cfg(feature = "multi-threaded")]
 /// Trait bounds alias for async typed matchers
