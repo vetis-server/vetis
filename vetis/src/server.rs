@@ -1,4 +1,4 @@
-use crate::{cache::CacheConfig, errors::ConfigError, host::HostConfig, log::LogConfig};
+use crate::{cache::CacheConfig, host::HostConfig, log::LogConfig};
 use serde::Deserialize;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

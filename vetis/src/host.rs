@@ -249,11 +249,7 @@ impl HostConfigBuilder {
         self
     }
 
-    /// Add a status page mapping to this host.
-    ///
-    /// # Notes
-    ///
-    /// These status pages will be used to serve custom error pages.
+    /// Add a status page mapping to this host
     pub fn add_status_page(mut self, code: u16, path: Str) -> Self {
         match self.status_pages {
             None => {
@@ -268,16 +264,11 @@ impl HostConfigBuilder {
         self
     }
 
-    /// Adds a default header to the virtual host.
-    ///
-    /// # Arguments
-    ///
-    /// * `name` - Header field name
-    /// * `value` - Header field value
+    /// Adds a default header to the host
     ///
     /// # Notes
     ///
-    /// These headers will be added to all responses from this virtual host.
+    /// These headers will be added to all responses from this host.
     pub fn add_default_header(mut self, name: &str, value: &str) -> Self {
         match self.default_headers {
             None => {
