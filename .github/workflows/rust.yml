@@ -28,7 +28,7 @@ jobs:
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
           persist-credentials: false
-          submodules: true
+          submodules: false
 
     - name: Cache Rust dependencies
       uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
@@ -39,13 +39,5 @@ jobs:
         tool: cargo-nextest
 
     - name: Run all tests
-      env:
-        CARGO_NET_GIT_FETCH_WITH_CLI: "true"
-        GIT_TERMINAL_PROMPT: "0"
-        GIT_CONFIG_COUNT: "2"
-        GIT_CONFIG_KEY_0: credential.helper
-        GIT_CONFIG_VALUE_0: ""
-        GIT_CONFIG_KEY_1: http.https://github.com
-        GIT_CONFIG_VALUE_1: ""
       run: |
           cargo nextest run -j1 --no-fail-fast

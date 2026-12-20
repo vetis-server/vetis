@@ -26,8 +26,8 @@ time = { version = "0.3.55", features = ["formatting"] }
 tracing = "0.1.45"
 typetag = "0.2.22"
 vetis = { path = "vetis" }
-vetis-matchers = { git = "https://github.com/vetis-server/vetis-matchers" }
-vetis-tokio = { git = "https://github.com/vetis-server/vetis-tokio" }
+vetis-matchers = { path = "../vetis-matchers" }
+vetis-tokio = { path = "../vetis-tokio" }
 
 [profile.release]
 strip = true
