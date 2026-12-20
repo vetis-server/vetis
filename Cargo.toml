@@ -42,7 +42,7 @@ inherits = "release"
 lto = "thin"
 
 #vetis = { path = "vetis" }
-[patch."https://github.com/vetis-server/vetis-matchers"]
-vetis-matchers = { path = "../vetis-matchers" }
-[patch."https://github.com/vetis-server/vetis-tokio"]
-vetis-tokio = { path = "../vetis-tokio" }
+# [patch."https://github.com/vetis-server/vetis-matchers"]
+# vetis-matchers = { path = "../vetis-matchers" }
+# [patch."https://github.com/vetis-server/vetis-tokio"]
+# vetis-tokio = { path = "../vetis-tokio" }
