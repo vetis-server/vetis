@@ -16,7 +16,7 @@ rust-version.workspace = true
 unused_dependencies = "deny"
 
 [lints.rust]
-unexpected_cfgs = { level = "warn", check-cfg = ['cfg(tarpaulin)']}
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(tarpaulin)'] }
 
 [package.metadata.docs.rs]
 all-features = true
@@ -35,6 +35,7 @@ http-serde-ext = { workspace = true }
 hyper = { workspace = true, default-features = false, features = ["server"] }
 hyper-body-utils = { workspace = true }
 papaya = { workspace = true }
+rustls-pki-types = { workspace = true }
 serde = { workspace = true, features = ["derive", "rc"] }
 thiserror = { workspace = true }
 time = { workspace = true, features = ["formatting"] }

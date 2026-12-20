@@ -19,7 +19,11 @@ use http::{
     },
     uri::Authority,
 };
+use rustls_pki_types::CertificateDer;
 use serde::Deserialize;
+use std::net::SocketAddr;
+#[cfg(feature = "multi-threaded")]
+use std::sync::Arc;
 use std::{
     collections::HashMap,
     net::{IpAddr, Ipv4Addr},
@@ -723,4 +727,91 @@ pub trait Host {
     /// * `VetisFutureResult<'a, Response>` - A pinned box containing the future
     ///   that will resolve to a `Result<Response, VetisError>`.
     fn route<'a>(&'a self, request: Request) -> VetisFutureResult<'a, Response>;
+}
+
+#[derive(Clone)]
+/// Hold information about host during request lifecycle
+pub struct HostContext {
+    pub(crate) root_directory: Option<PathBuf>,
+    pub(crate) server_addr: SocketAddr,
+    pub(crate) hostname: String,
+}
+
+impl HostContext {
+    /// Allow set server address
+    pub fn new(hostname: &str) -> Self {
+        Self {
+            root_directory: None,
+            server_addr: SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 80),
+            hostname: hostname.into(),
+        }
+    }
+
+    /// Allow set root directory
+    pub fn with_root_directory(mut self, dir: impl Into<Option<PathBuf>>) -> Self {
+        self.root_directory = dir.into();
+        self
+    }
+
+    /// Allow set server addr
+    pub fn with_server_addr(mut self, server_addr: SocketAddr) -> Self {
+        self.server_addr = server_addr;
+        self
+    }
+
+    /// Returns hostname
+    pub fn hostname(&self) -> &str {
+        &self.hostname
+    }
+
+    /// Returns a root directory, if exists
+    pub fn root_directory(&self) -> Option<&PathBuf> {
+        self.root_directory.as_ref()
+    }
+
+    /// Returns server address
+    pub fn server_addr(&self) -> &SocketAddr {
+        &self.server_addr
+    }
+}
+
+#[cfg(feature = "single-threaded")]
+/// Alias for client certificates
+pub type ClientCertificates = Rc<[CertificateDer<'static>]>;
+
+#[cfg(feature = "multi-threaded")]
+/// Alias for client certificates
+pub type ClientCertificates = Arc<[CertificateDer<'static>]>;
+
+#[derive(Clone)]
+/// Hold information about client during request lifecycle
+pub struct ClientContext {
+    pub(crate) client_addr: SocketAddr,
+    pub(crate) certifcates: Option<ClientCertificates>,
+}
+
+impl ClientContext {
+    /// Create a new client context with client address
+    pub fn new(addr: impl Into<SocketAddr>) -> Self {
+        Self {
+            client_addr: addr.into(),
+            certifcates: None,
+        }
+    }
+
+    /// Allow set certifcates
+    pub fn with_certifcates(mut self, certifcates: Option<ClientCertificates>) -> Self {
+        self.certifcates = certifcates;
+        self
+    }
+
+    /// Returns client address
+    pub fn client_addr(&self) -> &SocketAddr {
+        &self.client_addr
+    }
+
+    /// Returns hostname
+    pub fn certifcates(&self) -> Option<&ClientCertificates> {
+        self.certifcates.as_ref()
+    }
 }
