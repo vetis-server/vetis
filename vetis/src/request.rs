@@ -1,7 +1,9 @@
-use http::request::Parts;
+use http::{Extensions, request::Parts};
 use hyper_body_utils::HttpBody;
 use serde::Serialize;
 use std::{net::IpAddr, path::PathBuf};
+
+use crate::host::{ClientContext, HostContext};
 
 #[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -11,7 +13,7 @@ pub struct RequestRef<'a> {
     pub root_directory: Option<&'a PathBuf>,
 
     /// The request's client ip
-    pub client_ip: Option<&'a IpAddr>,
+    pub client_ip: Option<IpAddr>,
 
     /// The request's method
     #[serde(with = "http_serde_ext::method")]
@@ -96,14 +98,9 @@ impl Request {
         &mut self.inner
     }
 
-    /// Returns root directory.
-    pub fn root_directory(&self) -> Option<&PathBuf> {
-        self.inner.extensions().get::<PathBuf>()
-    }
-
-    /// Returns client ip.
-    pub fn client_ip(&self) -> Option<&IpAddr> {
-        self.inner.extensions().get::<IpAddr>()
+    /// Returns request extensions.
+    pub fn extensions(&self) -> &Extensions {
+        self.inner.extensions()
     }
 
     /// Returns request URI.
@@ -149,9 +146,19 @@ impl Request {
 
     /// Returns a serializable version of inner request
     pub fn as_ref<'a>(&'a self) -> RequestRef<'a> {
+        let host_context = self.inner.extensions().get::<HostContext>();
+        let root_directory = if let Some(host_context) = host_context {
+            host_context.root_directory.as_ref()
+        } else {
+            None
+        };
+
+        let client_context = self.inner.extensions().get::<ClientContext>();
+        let client_ip = client_context.map(|client_context| client_context.client_addr.ip());
+
         RequestRef {
-            root_directory: self.root_directory(),
-            client_ip: self.client_ip(),
+            root_directory,
+            client_ip,
             method: self.method(),
             uri: self.uri(),
             scheme: self.uri().scheme_str(),
