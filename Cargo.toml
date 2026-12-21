@@ -25,6 +25,7 @@ thiserror = "2.0.21"
 time = { version = "0.3.55", features = ["formatting"] }
 tracing = "0.1.45"
 typetag = "0.2.22"
+urlencoding = "2.1.3"
 vetis = { path = "vetis" }
 vetis-matchers = { version = "0.1.1-dev.1" }
 vetis-tokio = { version = "0.1.2-dev.1" }
@@ -41,8 +42,7 @@ panic = "abort"
 inherits = "release"
 lto = "thin"
 
-#vetis = { path = "vetis" }
-# [patch."https://github.com/vetis-server/vetis-matchers"]
+# [patch.crates-io]
+# vetis = { path = "vetis" }
 # vetis-matchers = { path = "../vetis-matchers" }
-# [patch."https://github.com/vetis-server/vetis-tokio"]
 # vetis-tokio = { path = "../vetis-tokio" }

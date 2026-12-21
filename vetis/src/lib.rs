@@ -48,9 +48,6 @@ pub mod telemetry;
 #[cfg(test)]
 mod tests;
 
-/// Utility functions and helpers
-pub mod utils;
-
 /// Type alias for CompactString
 pub type Str = CompactString;
 
