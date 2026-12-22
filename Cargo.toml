@@ -24,10 +24,6 @@ serde = "1.0.228"
 thiserror = "2.0.21"
 tracing = "0.1.45"
 typetag = "0.2.22"
-urlencoding = "2.1.3"
-vetis = { path = "vetis" }
-vetis-matchers = { version = "0.1.1-dev.1" }
-vetis-tokio = { version = "0.1.2-dev.1" }
 
 [profile.release]
 strip = true
