@@ -1,8 +1,8 @@
 ---
 layout: default
-title: VeTiS - Very Tiny Server
+title: VeTiS Networking Platform
 nav_order: 1
-description: "🚀 A blazingly fast, minimalist HTTP server built for modern Rust applications"
+description: "🚀 A blazingly fast, minimalist networking platform built for modern Rust solutins"
 permalink: /
 ---
 <div align="center">
