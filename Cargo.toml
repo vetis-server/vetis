@@ -20,7 +20,7 @@ hyper = { version = "1.13.0", default-features = false }
 hyper-body-utils = { version = "0.1.22", default-features = false }
 papaya = "0.2.5"
 rustls-pki-types = "1.16.0"
-serde = "1.0.228"
+serde = "1.0.230"
 thiserror = "2.0.21"
 tracing = "0.1.45"
 typetag = "0.2.22"
