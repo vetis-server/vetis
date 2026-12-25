@@ -171,6 +171,18 @@ Vetis project contains several crates which are organized into the following gro
 
 See [BENCHMARKS.md](BENCHMARKS.md) for detailed benchmark results.
 
+## Roadmap
+
+Phase 1 — Production Ready Server (in progress)
+
+Phase 2 — Enterprise gateway
+
+Phase 3 — Developer ecosystem
+
+Phase 4 — Differentiation
+
+Phase 5 — Kubernetes Gateway and Cloud-Native Networking
+
 ## License
 
 Licensed under either of
